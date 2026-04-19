@@ -1,0 +1,8 @@
+vendor/
+.idea/
+out/
+tmp/
+cmd/http/app
+
+coverage.out
+*.log*
