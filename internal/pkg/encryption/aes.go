@@ -10,8 +10,8 @@ import (
 	"encoding/json"
 	"io"
 
-	"github.com/Aincrads/go-project-template/internal/pkg/config"
-	"github.com/Aincrads/go-project-template/internal/pkg/str"
+	"github.com/miqdadyyy/gorago/internal/pkg/config"
+	"github.com/miqdadyyy/gorago/internal/pkg/str"
 )
 
 type AESEncryptionProvider struct {

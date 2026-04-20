@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"github.com/gofiber/fiber/v3/middleware/static"
+	"github.com/yokeTH/gofiber-scalar/scalar/v3"
 	"io"
 	"os"
 	"os/signal"
@@ -14,12 +16,26 @@ import (
 	fiberlogger "github.com/gofiber/fiber/v3/middleware/logger"
 	recovermiddleware "github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/google/logger"
+	_ "github.com/miqdadyyy/gorago/docs/http"
 
-	httpmiddleware "github.com/Aincrads/go-project-template/internal/middleware/http"
-	"github.com/Aincrads/go-project-template/internal/pkg/config"
-	"github.com/Aincrads/go-project-template/internal/pkg/log"
+	httpmiddleware "github.com/miqdadyyy/gorago/internal/middleware/http"
+	"github.com/miqdadyyy/gorago/internal/pkg/config"
+	"github.com/miqdadyyy/gorago/internal/pkg/log"
 )
 
+// @title           Monogo API
+// @version         1.0
+// @description     This is the API documentation for the Monogo service.
+// @termsOfService  http://swagger.io/terms/
+
+// @contact.name   API Support
+// @contact.url    http://www.swagger.io/support
+// @contact.email  support@swagger.io
+
+// @license.name  Apache 2.0
+// @license.url   http://www.apache.org/licenses/LICENSE-2.0.html
+
+// @BasePath  /
 func main() {
 	fatalChan := make(chan error)
 	environment := os.Getenv("APP_ENV")
@@ -51,6 +67,14 @@ func main() {
 
 	if cfg.HttpApp.Debug {
 		app.Get("/debug/metrics", monitormiddleware.New())
+	}
+
+	if cfg.HttpApp.EnableDocs {
+		app.Get("/docs/*", scalar.New())
+	}
+
+	if cfg.HttpApp.EnableWeb {
+		app.Get("/web/*", static.New("./web/dist"))
 	}
 
 	// Initialize all routes

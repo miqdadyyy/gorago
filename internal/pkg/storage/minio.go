@@ -8,6 +8,8 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -15,9 +17,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/guregu/null/v5"
 
-	"github.com/Aincrads/go-project-template/internal/constant"
-	"github.com/Aincrads/go-project-template/internal/pkg/config"
-	"github.com/Aincrads/go-project-template/internal/pkg/log"
+	"github.com/miqdadyyy/gorago/internal/constant"
+	"github.com/miqdadyyy/gorago/internal/pkg/config"
+	"github.com/miqdadyyy/gorago/internal/pkg/log"
 )
 
 type MinioS3Client struct {
@@ -243,6 +245,45 @@ func (c *MinioS3Client) ListObjects(ctx context.Context, prefix string) ([]strin
 	}
 
 	return result, nil
+}
+
+func (c *MinioS3Client) SaveObjectToLocal(
+	ctx context.Context,
+	path string,
+	outputPath string,
+) (string, error) {
+	logger := log.WithContext(ctx)
+
+	if outputPath == "" {
+		return "", fmt.Errorf("output path is empty")
+	}
+
+	reader, err := c.GetObject(ctx, path)
+	if err != nil {
+		return "", err
+	}
+
+	dir := filepath.Dir(outputPath)
+	if dir != "." && dir != "" {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			logger.Errorf("failed to create directories for %s: %s", outputPath, err.Error())
+			return "", err
+		}
+	}
+
+	file, err := os.Create(outputPath)
+	if err != nil {
+		logger.Errorf("failed to create file %s: %s", outputPath, err.Error())
+		return "", err
+	}
+	defer file.Close()
+
+	if _, err := io.Copy(file, reader); err != nil {
+		logger.Errorf("failed to write object to %s: %s", outputPath, err.Error())
+		return "", err
+	}
+
+	return outputPath, nil
 }
 
 func NewMinioS3Client(config config.StorageConfig) IStorage {

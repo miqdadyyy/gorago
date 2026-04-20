@@ -7,12 +7,15 @@
 package main
 
 import (
-	"github.com/Aincrads/go-project-template/internal/handler/http"
-	http2 "github.com/Aincrads/go-project-template/internal/middleware/http"
-	"github.com/Aincrads/go-project-template/internal/pkg/provider"
-	"github.com/Aincrads/go-project-template/internal/repository/example/implementation"
-	implementation2 "github.com/Aincrads/go-project-template/internal/usecase/example/implementation"
 	"github.com/google/wire"
+	"github.com/miqdadyyy/gorago/internal/handler/http"
+	http2 "github.com/miqdadyyy/gorago/internal/middleware/http"
+	"github.com/miqdadyyy/gorago/internal/pkg/provider"
+	"github.com/miqdadyyy/gorago/internal/pkg/repository"
+	"github.com/miqdadyyy/gorago/internal/repository/example/implementation"
+	implementation3 "github.com/miqdadyyy/gorago/internal/repository/space/implementation"
+	implementation2 "github.com/miqdadyyy/gorago/internal/usecase/example/implementation"
+	implementation4 "github.com/miqdadyyy/gorago/internal/usecase/space/implementation"
 )
 
 // Injectors from wire.go:
@@ -23,18 +26,26 @@ func InitHandler() *http.Handler {
 	exampleRepositoryInterface := implementation.NewExampleRepository()
 	iPubSub := provider.ProvidePubSub(config)
 	iExampleUsecase := implementation2.NewExampleUsecase(exampleRepositoryInterface, iPubSub)
-	handler := http.NewHandler(logger, iExampleUsecase)
+	db := provider.ProvideDatabase(config)
+	iStorage := provider.ProvideStorage(config)
+	iCache := provider.ProvideCacheClient(config)
+	iEncryptionProvider := provider.ProvideEncryptionProvider(config)
+	baseRepository := repository.NewBaseRepository(db, iCache, iEncryptionProvider)
+	iSpaceRepository := implementation3.NewSpaceRepository(baseRepository)
+	iSpaceDocumentRepository := implementation3.NewSpaceDocumentRepository(baseRepository)
+	iSpaceUsecase := implementation4.NewSpaceUsecase(db, iStorage, iSpaceRepository, iSpaceDocumentRepository)
+	handler := http.NewHandler(logger, iExampleUsecase, iSpaceUsecase)
 	return handler
 }
 
 // wire.go:
 
 var (
-	PkgSet = wire.NewSet(provider.ProvideConfig, provider.ProvidePubSub, provider.ProvideHttpLogger)
+	PkgSet = wire.NewSet(provider.ProvideConfig, provider.ProvidePubSub, provider.ProvideHttpLogger, provider.ProvideDatabase, provider.ProvideCacheClient, provider.ProvideEncryptionProvider, repository.NewBaseRepository, provider.ProvideLLM, provider.ProvideStorage)
 
-	RepoSet = wire.NewSet(implementation.NewExampleRepository)
+	RepoSet = wire.NewSet(implementation.NewExampleRepository, implementation3.NewSpaceRepository, implementation3.NewSpaceDocumentRepository, implementation3.NewSpaceDocumentIngestionRepository, implementation3.NewSpaceDocumentChunk)
 
-	UsecaseSet = wire.NewSet(implementation2.NewExampleUsecase)
+	UsecaseSet = wire.NewSet(implementation2.NewExampleUsecase, implementation4.NewSpaceUsecase)
 
 	AllSet = wire.NewSet(
 		PkgSet,

@@ -1,12 +1,12 @@
 package provider
 
 import (
-	"github.com/Aincrads/go-project-template/internal/constant"
-	"github.com/Aincrads/go-project-template/internal/pkg/config"
-	"github.com/Aincrads/go-project-template/internal/pkg/pubsub"
-	"github.com/Aincrads/go-project-template/internal/pkg/pubsub/nats_jetstream"
-	"github.com/Aincrads/go-project-template/internal/pkg/pubsub/nsq"
-	"github.com/Aincrads/go-project-template/internal/pkg/pubsub/redis"
+	"github.com/miqdadyyy/gorago/internal/pkg/chunker"
+	"github.com/miqdadyyy/gorago/internal/pkg/config"
+	"github.com/miqdadyyy/gorago/internal/pkg/pdf"
+	"github.com/miqdadyyy/gorago/internal/pkg/pubsub"
+	"github.com/miqdadyyy/gorago/internal/pkg/pubsub/nats_jetstream"
+	"github.com/miqdadyyy/gorago/internal/pkg/storage"
 	"os"
 )
 
@@ -20,14 +20,18 @@ func ProvideConfig() config.Config {
 }
 
 func ProvidePubSub(cfg config.Config) pubsub.IPubSub {
-	switch cfg.WorkerApp.Provider {
-	case constant.WorkerProviderNSQ:
-		return nsq.NewNSQPubSub(cfg)
-	case constant.WorkerProviderRedis:
-		return redis.NewRedisPubSub(cfg)
-	case constant.WorkerProviderNATS:
-		return nats_jetstream.NewNATSJetStreamPubSub(cfg)
-	}
+	return nats_jetstream.NewNATSJetStreamPubSub(cfg)
+}
 
-	panic("Invalid PubSub provider")
+func ProvideStorage(cfg config.Config) storage.IStorage {
+	return storage.NewMinioS3Client(cfg.Storage)
+}
+
+func ProvideChunker(cfg config.Config) *chunker.Chunker {
+	tokenizer := chunker.NewTokenizer()
+	return chunker.NewChunker(tokenizer, cfg)
+}
+
+func ProvidePDF() pdf.IPDF {
+	return pdf.NewPDFCpu()
 }

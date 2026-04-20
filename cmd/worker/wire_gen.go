@@ -7,33 +7,46 @@
 package main
 
 import (
-	"github.com/Aincrads/go-project-template/internal/handler/worker"
-	"github.com/Aincrads/go-project-template/internal/pkg/provider"
-	"github.com/Aincrads/go-project-template/internal/repository/example/implementation"
-	implementation2 "github.com/Aincrads/go-project-template/internal/usecase/example/implementation"
 	"github.com/google/wire"
+	"github.com/miqdadyyy/gorago/internal/handler/worker"
+	"github.com/miqdadyyy/gorago/internal/pkg/provider"
+	"github.com/miqdadyyy/gorago/internal/pkg/repository"
+	implementation3 "github.com/miqdadyyy/gorago/internal/repository/example/implementation"
+	"github.com/miqdadyyy/gorago/internal/repository/space/implementation"
+	implementation4 "github.com/miqdadyyy/gorago/internal/usecase/example/implementation"
+	implementation2 "github.com/miqdadyyy/gorago/internal/usecase/ingestion/implementation"
 )
 
 // Injectors from wire.go:
 
 func InitHandler() *worker.Handler {
 	config := provider.ProvideConfig()
-	logger := provider.ProvideNsqLogger(config)
-	exampleRepositoryInterface := implementation.NewExampleRepository()
+	logger := provider.ProvideWorkerLogger(config)
+	db := provider.ProvideDatabase(config)
+	iStorage := provider.ProvideStorage(config)
+	ipdf := provider.ProvidePDF()
+	chunker := provider.ProvideChunker(config)
 	iPubSub := provider.ProvidePubSub(config)
-	iExampleUsecase := implementation2.NewExampleUsecase(exampleRepositoryInterface, iPubSub)
-	handler := worker.NewHandler(logger, iExampleUsecase)
+	iEmbedder := provider.ProvideEmbedder(config)
+	iCache := provider.ProvideCacheClient(config)
+	iEncryptionProvider := provider.ProvideEncryptionProvider(config)
+	baseRepository := repository.NewBaseRepository(db, iCache, iEncryptionProvider)
+	iSpaceDocumentRepository := implementation.NewSpaceDocumentRepository(baseRepository)
+	iSpaceDocumentIngestionRepository := implementation.NewSpaceDocumentIngestionRepository(baseRepository)
+	iSpaceDocumentChunkRepository := implementation.NewSpaceDocumentChunk(baseRepository)
+	iIngestionUsecase := implementation2.NewIngestionUsecase(db, iStorage, ipdf, chunker, iPubSub, iEmbedder, iSpaceDocumentRepository, iSpaceDocumentIngestionRepository, iSpaceDocumentChunkRepository)
+	handler := worker.NewHandler(logger, iIngestionUsecase)
 	return handler
 }
 
 // wire.go:
 
 var (
-	PkgSet = wire.NewSet(provider.ProvideConfig, provider.ProvidePubSub, provider.ProvideNsqLogger)
+	PkgSet = wire.NewSet(provider.ProvideConfig, provider.ProvidePubSub, provider.ProvideWorkerLogger, provider.ProvideDatabase, provider.ProvideCacheClient, provider.ProvideEncryptionProvider, provider.ProvideChunker, provider.ProvidePDF, repository.NewBaseRepository, provider.ProvideEmbedder, provider.ProvideStorage)
 
-	RepoSet = wire.NewSet(implementation.NewExampleRepository)
+	RepoSet = wire.NewSet(implementation3.NewExampleRepository, implementation.NewSpaceRepository, implementation.NewSpaceDocumentRepository, implementation.NewSpaceDocumentIngestionRepository, implementation.NewSpaceDocumentChunk)
 
-	UsecaseSet = wire.NewSet(implementation2.NewExampleUsecase)
+	UsecaseSet = wire.NewSet(implementation4.NewExampleUsecase, implementation2.NewIngestionUsecase)
 
 	AllSet = wire.NewSet(
 		PkgSet,

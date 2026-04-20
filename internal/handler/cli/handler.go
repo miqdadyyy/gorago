@@ -1,9 +1,9 @@
 package cli
 
 import (
-	"github.com/Aincrads/go-project-template/internal/pkg/log"
-	"github.com/Aincrads/go-project-template/internal/usecase/example"
-	"github.com/Aincrads/go-project-template/internal/usecase/migration"
+	"github.com/miqdadyyy/gorago/internal/pkg/log"
+	"github.com/miqdadyyy/gorago/internal/usecase/example"
+	"github.com/miqdadyyy/gorago/internal/usecase/migration"
 )
 
 type Handler struct {

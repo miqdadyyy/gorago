@@ -7,12 +7,12 @@
 package main
 
 import (
-	"github.com/Aincrads/go-project-template/internal/handler/cli"
-	"github.com/Aincrads/go-project-template/internal/pkg/provider"
-	"github.com/Aincrads/go-project-template/internal/repository/example/implementation"
-	implementation2 "github.com/Aincrads/go-project-template/internal/usecase/example/implementation"
-	implementation3 "github.com/Aincrads/go-project-template/internal/usecase/migration/implementation"
 	"github.com/google/wire"
+	"github.com/miqdadyyy/gorago/internal/handler/cli"
+	"github.com/miqdadyyy/gorago/internal/pkg/provider"
+	"github.com/miqdadyyy/gorago/internal/repository/example/implementation"
+	implementation2 "github.com/miqdadyyy/gorago/internal/usecase/example/implementation"
+	implementation3 "github.com/miqdadyyy/gorago/internal/usecase/migration/implementation"
 )
 
 // Injectors from wire.go:

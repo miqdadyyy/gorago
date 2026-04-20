@@ -2,10 +2,17 @@ package provider
 
 import (
 	"fmt"
-	"github.com/Aincrads/go-project-template/internal/pkg/config"
 	"github.com/golang-migrate/migrate/v4"
 	postgresmigrate "github.com/golang-migrate/migrate/v4/database/postgres"
 	_ "github.com/golang-migrate/migrate/v4/source/file"
+	"github.com/miqdadyyy/gorago/internal/pkg/cache"
+	"github.com/miqdadyyy/gorago/internal/pkg/config"
+	"github.com/miqdadyyy/gorago/internal/pkg/embedder"
+	ollama_embedder "github.com/miqdadyyy/gorago/internal/pkg/embedder/ollama"
+	"github.com/miqdadyyy/gorago/internal/pkg/encryption"
+	"github.com/miqdadyyy/gorago/internal/pkg/llm"
+	"github.com/miqdadyyy/gorago/internal/pkg/llm/ollama"
+	spacerpm "github.com/miqdadyyy/gorago/internal/repository/space/models"
 	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -37,6 +44,13 @@ func ProvideDatabase(cfg config.Config) *gorm.DB {
 	if err != nil {
 		panic("failed to connect to database")
 	}
+
+	_ = db.AutoMigrate(
+		&spacerpm.Space{},
+		&spacerpm.SpaceDocument{},
+		&spacerpm.SpaceDocumentIngestion{},
+		&spacerpm.SpaceDocumentChunk{},
+	)
 
 	if len(cfg.Database.Replicas) > 0 {
 		var replicaDialectors []gorm.Dialector
@@ -100,4 +114,25 @@ func ProvideSqliteDatabase() *gorm.DB {
 	//_ = db.AutoMigrate()
 
 	return db
+}
+
+func ProvideCacheClient(cfg config.Config) cache.ICache {
+	cacheClient, err := cache.ConnectRedisCache(cfg.Redis)
+	if err != nil {
+		panic(err)
+	}
+
+	return cacheClient
+}
+
+func ProvideEmbedder(cfg config.Config) embedder.IEmbedder {
+	return ollama_embedder.NewOllamaEmbedder(cfg)
+}
+
+func ProvideLLM(cfg config.Config) llm.ILLM {
+	return ollama.NewOllamaLLM(cfg.LLM.Ollama.BaseURL)
+}
+
+func ProvideEncryptionProvider(cfg config.Config) encryption.IEncryptionProvider {
+	return encryption.NewAESEncryptionProvider(cfg)
 }

@@ -4,8 +4,8 @@ import (
 	"database/sql/driver"
 	"gorm.io/gorm"
 
-	"github.com/Aincrads/go-project-template/internal/pkg/cache"
-	"github.com/Aincrads/go-project-template/internal/pkg/encryption"
+	"github.com/miqdadyyy/gorago/internal/pkg/cache"
+	"github.com/miqdadyyy/gorago/internal/pkg/encryption"
 )
 
 type BaseRepository struct {
@@ -16,12 +16,12 @@ type BaseRepository struct {
 
 func NewBaseRepository(
 	db *gorm.DB,
-	//cacheClient cache.ICache,
+	cacheClient cache.ICache,
 	encryptionProvider encryption.IEncryptionProvider,
 ) *BaseRepository {
 	return &BaseRepository{
-		db: db,
-		//cacheClient:        cacheClient,
+		db:                 db,
+		cacheClient:        cacheClient,
 		encryptionProvider: encryptionProvider,
 	}
 }

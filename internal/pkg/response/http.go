@@ -6,13 +6,20 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"github.com/Aincrads/go-project-template/internal/constant"
+	"github.com/miqdadyyy/gorago/internal/constant"
 )
 
 type HTTPResponse struct {
 	code    int
 	message string
 	data    interface{}
+}
+
+// ErrorResponse represents an error response for swagger documentation
+type ErrorResponse struct {
+	Metadata map[string]string `json:"metadata"`
+	Data     interface{}       `json:"data"`
+	Message  string            `json:"message"`
 }
 
 func New(code int, message string, data interface{}) *HTTPResponse {

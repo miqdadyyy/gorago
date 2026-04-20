@@ -6,14 +6,11 @@ type (
 	}
 
 	HttpAppConfig struct {
-		Host  string
-		Port  int
-		Debug bool
-	}
-
-	CronAppConfig struct {
-		Host string
-		Port int
+		Host       string
+		Port       int
+		Debug      bool
+		EnableDocs bool `mapstructure:"enable_docs"`
+		EnableWeb  bool `mapstructure:"enable_web"`
 	}
 
 	DatabaseConfig struct {
@@ -40,28 +37,11 @@ type (
 
 	WorkerAppConfig struct {
 		Provider string           `mapstructure:"provider"`
-		NSQ      NSQWorkerConfig  `mapstructure:"nsq"`
 		NATS     NATSWorkerConfig `mapstructure:"nats"`
-	}
-
-	NSQWorkerConfig struct {
-		Prefix               string
-		DeferredTimeInSecond int    `mapstructure:"deferred_time_in_second"`
-		NSQDHost             string `mapstructure:"nsqd_host"`
-		NSQDPort             string `mapstructure:"nsqd_port"`
-		NSQLookupDAddress    string `mapstructure:"nsq_lookupd_address"`
-		DefaultMaxInFlight   int    `mapstructure:"default_max_in_flight"`
-		DefaultMaxAttempt    int    `mapstructure:"deafult_max_attempt"`
-		DefaultWorkers       int    `mapstructure:"default_workers"`
 	}
 
 	NATSWorkerConfig struct {
 		URL string `mapstructure:"url"`
-	}
-
-	GrpcAppConfig struct {
-		Host string
-		Port int
 	}
 
 	LogConfig struct {
@@ -90,6 +70,26 @@ type (
 		ExpirationInSeconds int64  `mapstructure:"expiration_in_seconds"`
 	}
 
+	LLMConfig struct {
+		Provider string       `mapstructure:"provider"`
+		Ollama   OllamaConfig `mapstructure:"ollama"`
+	}
+
+	EmbeddingConfig struct {
+		Provider string       `mapstructure:"provider"`
+		Ollama   OllamaConfig `mapstructure:"ollama"`
+	}
+
+	OllamaConfig struct {
+		BaseURL string `mapstructure:"base_url"`
+		Model   string `mapstructure:"model"`
+	}
+
+	ChunkerConfig struct {
+		MaxTokens int `mapstructure:"max_tokens"`
+		Overlap   int `mapstructure:"overlap"`
+	}
+
 	Config struct {
 		App        AppConfig        `mapstructure:"app"`
 		Database   DatabaseConfig   `mapstructure:"database"`
@@ -98,9 +98,11 @@ type (
 		Storage    StorageConfig    `mapstructure:"storage"`
 		JWT        JWTConfig        `mapstructure:"jwt"`
 		Encryption EncryptionConfig `mapstructure:"encryption"`
+		Ollama     OllamaConfig     `mapstructure:"ollama"`
+		Embedding  EmbeddingConfig  `mapstructure:"embedding"`
+		Chunker    ChunkerConfig    `mapstructure:"chunker"`
+		LLM        LLMConfig        `mapstructure:"llm"`
 		HttpApp    HttpAppConfig    `mapstructure:"http_app"`
-		CronApp    CronAppConfig    `mapstructure:"cron_app"`
 		WorkerApp  WorkerAppConfig  `mapstructure:"worker_app"`
-		GrpcApp    GrpcAppConfig    `mapstructure:"grpc_app"`
 	}
 )

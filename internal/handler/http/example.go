@@ -5,7 +5,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"github.com/Aincrads/go-project-template/internal/pkg/response"
+	"github.com/miqdadyyy/gorago/internal/pkg/response"
 )
 
 func (h *Handler) HandleExample(ctx fiber.Ctx) error {

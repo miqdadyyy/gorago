@@ -3,7 +3,7 @@ package implementation
 import (
 	"gorm.io/gorm"
 
-	"github.com/Aincrads/go-project-template/internal/repository/example"
+	"github.com/miqdadyyy/gorago/internal/repository/example"
 )
 
 type ExampleRepository struct {

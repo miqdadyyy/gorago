@@ -5,11 +5,11 @@ import (
 
 	"github.com/golang-migrate/migrate/v4"
 
-	"github.com/Aincrads/go-project-template/internal/pkg/log"
+	"github.com/miqdadyyy/gorago/internal/pkg/log"
 
 	"gorm.io/gorm"
 
-	"github.com/Aincrads/go-project-template/internal/usecase/migration"
+	"github.com/miqdadyyy/gorago/internal/usecase/migration"
 )
 
 type MigrationUsecase struct {

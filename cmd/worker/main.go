@@ -2,14 +2,14 @@ package main
 
 import (
 	"context"
-	"github.com/Aincrads/go-project-template/internal/pkg/provider"
+	"github.com/miqdadyyy/gorago/internal/pkg/provider"
 	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/google/logger"
 
-	"github.com/Aincrads/go-project-template/internal/pkg/config"
+	"github.com/miqdadyyy/gorago/internal/pkg/config"
 )
 
 func main() {

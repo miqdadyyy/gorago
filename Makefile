@@ -9,12 +9,6 @@ worker:
 cli:
 	GOPRIVATE=${REPO} go run ./cmd/cli/
 
-cron:
-	GOPRIVATE=${REPO} go run ./cmd/cron/
-
-grpc:
-	GOPRIVATE=${REPO} go run ./cmd/grpc/
-
 build-http:
 	GOPRIVATE=${REPO} go build -o ./http ./cmd/http/
 
@@ -23,9 +17,6 @@ build-nsq:
 
 build-cli:
 	GOPRIVATE=${REPO} go build -o ./cli ./cmd/cli/
-
-build-cron:
-	GOPRIVATE=${REPO} go build -o ./cron ./cmd/cron/
 
 wire:
 	wire gen ./...
@@ -49,3 +40,6 @@ cover: coverage-clear coverage-test coverage-total
 
 mod:
 	go mod download
+
+swag:
+	swag init -g cmd/http/main.go -o docs/http --parseDependency

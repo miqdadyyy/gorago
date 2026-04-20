@@ -1,0 +1,204 @@
+basePath: /
+definitions:
+  github_com_miqdadyyy_gorago_internal_entity.CreateNewSpaceRequest:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+    type: object
+  github_com_miqdadyyy_gorago_internal_entity.CreateNewSpaceResponse:
+    type: object
+  github_com_miqdadyyy_gorago_internal_entity.GetSpaceDetailResponse:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      documents:
+        items:
+          $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_usecase_space_models.SpaceDetailDocumentList'
+        type: array
+      id:
+        type: integer
+      name:
+        type: string
+      total_document:
+        type: integer
+      updated_at:
+        type: string
+    type: object
+  github_com_miqdadyyy_gorago_internal_entity.GetSpaceListResponse:
+    properties:
+      spaces:
+        items:
+          $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_usecase_space_models.SpaceListItem'
+        type: array
+    type: object
+  github_com_miqdadyyy_gorago_internal_entity.UploadSpaceDocumentResponse:
+    type: object
+  github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse:
+    properties:
+      data: {}
+      message:
+        type: string
+      metadata:
+        additionalProperties:
+          type: string
+        type: object
+    type: object
+  github_com_miqdadyyy_gorago_internal_usecase_space_models.SpaceDetailDocumentList:
+    properties:
+      created_at:
+        type: string
+      file_size:
+        type: integer
+      id:
+        type: integer
+      ingestion_status:
+        type: integer
+      name:
+        type: string
+      total_pages:
+        type: integer
+      updated_at:
+        type: string
+    type: object
+  github_com_miqdadyyy_gorago_internal_usecase_space_models.SpaceListItem:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: This is the API documentation for the Monogo service.
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Monogo API
+  version: "1.0"
+paths:
+  /spaces:
+    get:
+      consumes:
+      - application/json
+      description: Get all available spaces
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.GetSpaceListResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Get list of spaces
+      tags:
+      - Space
+    post:
+      consumes:
+      - application/json
+      description: Create a new space with the provided name and description
+      parameters:
+      - description: Create new space request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.CreateNewSpaceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.CreateNewSpaceResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Create a new space
+      tags:
+      - Space
+  /spaces/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get details of a specific space by ID
+      parameters:
+      - description: Space ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.GetSpaceDetailResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Get space detail
+      tags:
+      - Space
+  /spaces/{id}/documents:
+    post:
+      consumes:
+      - multipart/form-data
+      description: Upload one or more documents to a specific space
+      parameters:
+      - description: Space ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Documents to upload
+        in: formData
+        name: files
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.UploadSpaceDocumentResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Upload documents to a space
+      tags:
+      - Space
+swagger: "2.0"

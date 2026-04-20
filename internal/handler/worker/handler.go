@@ -1,21 +1,21 @@
 package worker
 
 import (
-	"github.com/Aincrads/go-project-template/internal/pkg/log"
-	"github.com/Aincrads/go-project-template/internal/usecase/example"
+	"github.com/miqdadyyy/gorago/internal/pkg/log"
+	ingestionuc "github.com/miqdadyyy/gorago/internal/usecase/ingestion"
 )
 
 type Handler struct {
-	logger         *log.Logger
-	exampleUsecase example.IExampleUsecase
+	logger           *log.Logger
+	ingestionUsecase ingestionuc.IIngestionUsecase
 }
 
 func NewHandler(
 	logger *log.Logger,
-	exampleUsecase example.IExampleUsecase,
+	ingestionUsecase ingestionuc.IIngestionUsecase,
 ) *Handler {
 	return &Handler{
-		logger:         logger,
-		exampleUsecase: exampleUsecase,
+		logger:           logger,
+		ingestionUsecase: ingestionUsecase,
 	}
 }

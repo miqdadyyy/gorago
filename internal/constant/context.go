@@ -12,6 +12,4 @@ const (
 	ContextWorkerTopic        ContextKey = "worker_topic"
 
 	ContextUserID ContextKey = "user_id"
-
-	ContextCronName ContextKey = "cron_job_name"
 )

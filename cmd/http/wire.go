@@ -5,12 +5,15 @@ package main
 
 import (
 	"github.com/google/wire"
+	"github.com/miqdadyyy/gorago/internal/pkg/repository"
+	spacerpi "github.com/miqdadyyy/gorago/internal/repository/space/implementation"
+	spaceuc "github.com/miqdadyyy/gorago/internal/usecase/space/implementation"
 
-	httphandler "github.com/Aincrads/go-project-template/internal/handler/http"
-	httpmiddleware "github.com/Aincrads/go-project-template/internal/middleware/http"
-	"github.com/Aincrads/go-project-template/internal/pkg/provider"
-	examplerpi "github.com/Aincrads/go-project-template/internal/repository/example/implementation"
-	exampleuci "github.com/Aincrads/go-project-template/internal/usecase/example/implementation"
+	httphandler "github.com/miqdadyyy/gorago/internal/handler/http"
+	httpmiddleware "github.com/miqdadyyy/gorago/internal/middleware/http"
+	"github.com/miqdadyyy/gorago/internal/pkg/provider"
+	examplerpi "github.com/miqdadyyy/gorago/internal/repository/example/implementation"
+	exampleuci "github.com/miqdadyyy/gorago/internal/usecase/example/implementation"
 )
 
 var (
@@ -18,14 +21,25 @@ var (
 		provider.ProvideConfig,
 		provider.ProvidePubSub,
 		provider.ProvideHttpLogger,
+		provider.ProvideDatabase,
+		provider.ProvideCacheClient,
+		provider.ProvideEncryptionProvider,
+		repository.NewBaseRepository,
+		provider.ProvideLLM,
+		provider.ProvideStorage,
 	)
 
 	RepoSet = wire.NewSet(
 		examplerpi.NewExampleRepository,
+		spacerpi.NewSpaceRepository,
+		spacerpi.NewSpaceDocumentRepository,
+		spacerpi.NewSpaceDocumentIngestionRepository,
+		spacerpi.NewSpaceDocumentChunk,
 	)
 
 	UsecaseSet = wire.NewSet(
 		exampleuci.NewExampleUsecase,
+		spaceuc.NewSpaceUsecase,
 	)
 
 	AllSet = wire.NewSet(

@@ -1,9 +1,9 @@
 app:
-  name: "Go Project App"
+  name: "Monogo"
 
 database:
-  driver: "sqlite"
-  dsn: "host=127.0.0.1 user=admin password=admin dbname=database port=5432 sslmode=disable"
+  driver: "postgres"
+  dsn: "host=127.0.0.1 user=miqdad password=anone dbname=monogo port=5432 sslmode=disable"
   #  replicas:
   #    - "host=127.0.0.1 user=admin password=admin dbname=database port=5432 sslmode=disable"
   max-idle-connections: 10
@@ -18,10 +18,15 @@ http_app:
   host: "0.0.0.0"
   port: 8080
   debug: true
+  enable_docs: true
+  enable_web: true
 
-cron_app:
-  host: "0.0.0.0"
-  port: 8081
+redis:
+  connection: "redis://localhost:6379"
+  timeout: 60
+  max-idle: 5
+  max-active: 0
+  prefix: "monogo"
 
 worker_app:
   provider: "nats"
@@ -38,10 +43,6 @@ worker_app:
     connection: "redis://localhost:6379"
   nats:
     url: "nats://127.0.0.1:4222"
-
-grpc_app:
-  host: "0.0.0.0"
-  port: 8082
 
 log:
   file:
@@ -64,3 +65,19 @@ jwt:
 
 encryption:
   database_iv_key: "verysecretkey"
+
+llm:
+  provider: "ollama"
+  ollama:
+    host: "http://localhost:11434"
+    model: "gemma4:e2b"
+
+embedding:
+  provider: "ollama"
+  ollama:
+    host: "http://localhost:11434"
+    model: "gemma4:e2b"
+
+chunker:
+  max_tokens: 500
+  overlap: 50

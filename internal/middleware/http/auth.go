@@ -6,9 +6,9 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
-	"github.com/Aincrads/go-project-template/internal/pkg/response"
+	"github.com/miqdadyyy/gorago/internal/pkg/response"
 
-	"github.com/Aincrads/go-project-template/internal/constant"
+	"github.com/miqdadyyy/gorago/internal/constant"
 )
 
 func (m *HttpMiddleware) AuthorizationMiddleware() func(c fiber.Ctx) error {

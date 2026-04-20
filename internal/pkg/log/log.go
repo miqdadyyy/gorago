@@ -15,8 +15,8 @@ import (
 	"github.com/rifflock/lfshook"
 	"github.com/sirupsen/logrus"
 
-	"github.com/Aincrads/go-project-template/internal/constant"
-	"github.com/Aincrads/go-project-template/internal/pkg/config"
+	"github.com/miqdadyyy/gorago/internal/constant"
+	"github.com/miqdadyyy/gorago/internal/pkg/config"
 )
 
 type ILogger interface {

@@ -4,10 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"github.com/Aincrads/go-project-template/internal/pkg/config"
-	errorspkg "github.com/Aincrads/go-project-template/internal/pkg/errors"
-	"github.com/Aincrads/go-project-template/internal/pkg/log"
-	"github.com/Aincrads/go-project-template/internal/pkg/pubsub"
+	"github.com/miqdadyyy/gorago/internal/constant"
+	"github.com/miqdadyyy/gorago/internal/pkg/config"
+	errorspkg "github.com/miqdadyyy/gorago/internal/pkg/errors"
+	"github.com/miqdadyyy/gorago/internal/pkg/log"
+	"github.com/miqdadyyy/gorago/internal/pkg/pubsub"
 	"github.com/nats-io/nats.go"
 	"sync"
 	"time"
@@ -136,7 +137,6 @@ func (ps *NATSJetStreamPubSub) runWorker(
 	ctx context.Context,
 	jsSubscription *JetStreamSubscription,
 ) (err error) {
-	logger := log.WithContext(ctx)
 	defer ps.wg.Done()
 
 	for {
@@ -157,6 +157,16 @@ func (ps *NATSJetStreamPubSub) runWorker(
 					},
 				}
 
+				now := time.Now()
+				ctx = context.WithValue(
+					ctx,
+					constant.ContextWorkerMessageID,
+					message.Header.Get(nats.MsgIdHdr),
+				)
+				ctx = context.WithValue(ctx, constant.ContextRequestStartTime, now)
+				ctx = context.WithValue(ctx, constant.ContextWorkerTopic, message.Subject)
+
+				logger := log.WithContext(ctx)
 				err := jsSubscription.handler(ctx, psMessage)
 				if err != nil {
 					logger.Error("Failed to handle message from NATS JetStream", err)
@@ -170,6 +180,9 @@ func (ps *NATSJetStreamPubSub) runWorker(
 						return err
 					}
 				}
+
+				latency := time.Since(now).Seconds() * 1000
+				logger.Infof("Finished processing message with time taken: %.2fms", latency)
 			}
 		}
 	}

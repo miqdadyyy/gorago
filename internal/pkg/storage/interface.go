@@ -8,7 +8,7 @@ import (
 
 	"github.com/guregu/null/v5"
 
-	"github.com/Aincrads/go-project-template/internal/pkg/log"
+	"github.com/miqdadyyy/gorago/internal/pkg/log"
 )
 
 type UploadInfo struct {
@@ -41,6 +41,7 @@ type IStorage interface {
 	MakeObjectPermanent(ctx context.Context, path string) (string, error)
 	GetObject(ctx context.Context, path string) (io.Reader, error)
 	ListObjects(ctx context.Context, prefix string) ([]string, error)
+	SaveObjectToLocal(ctx context.Context, path string, outputPath string) (string, error)
 }
 
 type PutObjectRequest struct {

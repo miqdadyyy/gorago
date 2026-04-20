@@ -3,7 +3,7 @@ package commands
 import (
 	"github.com/urfave/cli/v2"
 
-	clihandler "github.com/Aincrads/go-project-template/internal/handler/cli"
+	clihandler "github.com/miqdadyyy/gorago/internal/handler/cli"
 )
 
 func InitMigrationCommands(h *clihandler.Handler) []*cli.Command {
