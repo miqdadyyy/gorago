@@ -40,4 +40,19 @@ type (
 
 	UploadSpaceDocumentResponse struct {
 	}
+
+	DeleteSpaceRequest struct {
+		ID int64 `json:"id"`
+	}
+
+	DeleteSpaceResponse struct {
+	}
+
+	DeleteSpaceDocumentRequest struct {
+		SpaceID    int64 `json:"space_id"`
+		DocumentID int64 `json:"document_id"`
+	}
+
+	DeleteSpaceDocumentResponse struct {
+	}
 )

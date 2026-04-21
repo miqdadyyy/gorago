@@ -81,8 +81,10 @@ type (
 	}
 
 	OllamaConfig struct {
-		BaseURL string `mapstructure:"base_url"`
-		Model   string `mapstructure:"model"`
+		BaseURL     string  `mapstructure:"base_url"`
+		Model       string  `mapstructure:"model"`
+		Temperature float32 `mapstructure:"temperature"`
+		MaxTokens   int     `mapstructure:"max_tokens"`
 	}
 
 	ChunkerConfig struct {
@@ -98,7 +100,6 @@ type (
 		Storage    StorageConfig    `mapstructure:"storage"`
 		JWT        JWTConfig        `mapstructure:"jwt"`
 		Encryption EncryptionConfig `mapstructure:"encryption"`
-		Ollama     OllamaConfig     `mapstructure:"ollama"`
 		Embedding  EmbeddingConfig  `mapstructure:"embedding"`
 		Chunker    ChunkerConfig    `mapstructure:"chunker"`
 		LLM        LLMConfig        `mapstructure:"llm"`

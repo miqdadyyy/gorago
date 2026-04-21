@@ -6,8 +6,10 @@ package main
 import (
 	"github.com/google/wire"
 	"github.com/miqdadyyy/gorago/internal/pkg/repository"
+	conversationrpi "github.com/miqdadyyy/gorago/internal/repository/conversation/implementation"
 	spacerpi "github.com/miqdadyyy/gorago/internal/repository/space/implementation"
-	spaceuc "github.com/miqdadyyy/gorago/internal/usecase/space/implementation"
+	conversationuci "github.com/miqdadyyy/gorago/internal/usecase/conversation/implementation"
+	spaceuci "github.com/miqdadyyy/gorago/internal/usecase/space/implementation"
 
 	httphandler "github.com/miqdadyyy/gorago/internal/handler/http"
 	httpmiddleware "github.com/miqdadyyy/gorago/internal/middleware/http"
@@ -26,11 +28,14 @@ var (
 		provider.ProvideEncryptionProvider,
 		repository.NewBaseRepository,
 		provider.ProvideLLM,
+		provider.ProvideEmbedder,
 		provider.ProvideStorage,
 	)
 
 	RepoSet = wire.NewSet(
 		examplerpi.NewExampleRepository,
+		conversationrpi.NewConversationRepository,
+		conversationrpi.NewConversationMessageRepository,
 		spacerpi.NewSpaceRepository,
 		spacerpi.NewSpaceDocumentRepository,
 		spacerpi.NewSpaceDocumentIngestionRepository,
@@ -39,7 +44,8 @@ var (
 
 	UsecaseSet = wire.NewSet(
 		exampleuci.NewExampleUsecase,
-		spaceuc.NewSpaceUsecase,
+		conversationuci.NewConversationUsecase,
+		spaceuci.NewSpaceUsecase,
 	)
 
 	AllSet = wire.NewSet(

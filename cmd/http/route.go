@@ -8,5 +8,6 @@ import (
 func InitializeRoutes(app *fiber.App) {
 	h := InitHandler()
 
-	routes.InitSpaceRouter(app.Group("/space"), h)
+	routes.InitSpaceRouter(app.Group("/api/space"), h)
+	routes.InitConversationRouter(app.Group("/api/conversation"), h)
 }

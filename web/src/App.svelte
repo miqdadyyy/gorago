@@ -4,13 +4,14 @@
   import ThemeToggle from './lib/components/ThemeToggle.svelte';
   import SpaceManager from './lib/components/SpaceManager/SpaceManager.svelte';
   import ChatView from './lib/components/Chat/ChatView.svelte';
+  import { spaces } from './lib/stores/spaces.svelte.js';
 
   let currentHash = $state(window.location.hash || '#/');
 
-  function parseRoute(hash: string): { view: 'spaces' | 'chat'; spaceId?: string } {
-    const match = hash.match(/^#\/space\/(.+)$/);
+  function parseRoute(hash: string): { view: 'spaces' | 'chat'; spaceId?: number } {
+    const match = hash.match(/^#\/space\/(\d+)$/);
     if (match) {
-      return { view: 'chat', spaceId: match[1] };
+      return { view: 'chat', spaceId: Number(match[1]) };
     }
     return { view: 'spaces' };
   }
@@ -27,6 +28,9 @@
     if (!window.location.hash) {
       window.location.hash = '#/';
     }
+
+    // pre-fetch spaces on init
+    spaces.fetchSpaces();
 
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);

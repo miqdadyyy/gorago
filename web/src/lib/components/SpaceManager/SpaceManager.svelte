@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import type { Space } from '../../types/index.js';
   import { spaces } from '../../stores/spaces.svelte.js';
   import SpaceCard from './SpaceCard.svelte';
@@ -7,23 +8,29 @@
 
   let createModalOpen = $state(false);
   let docsModalOpen = $state(false);
-  let docsModalSpace = $state<Space | null>(null);
+  let docsModalSpaceId = $state<number | null>(null);
+  let docsModalSpace = $derived(docsModalSpaceId != null ? spaces.list.find(s => s.id === docsModalSpaceId) ?? null : null);
+
+  onMount(() => {
+    spaces.fetchSpaces();
+  });
 
   function handleCreate(name: string, description: string) {
     spaces.addSpace(name, description);
     createModalOpen = false;
   }
 
-  function handleDelete(id: string) {
+  function handleDelete(id: number) {
     spaces.deleteSpace(id);
   }
 
   function handleViewDocs(space: Space) {
-    docsModalSpace = space;
+    spaces.fetchSpace(space.id);
+    docsModalSpaceId = space.id;
     docsModalOpen = true;
   }
 
-  function navigateToSpace(id: string) {
+  function navigateToSpace(id: number) {
     window.location.hash = `#/space/${id}`;
   }
 </script>
@@ -34,7 +41,18 @@
     <button class="create-btn" onclick={() => (createModalOpen = true)}>Create Space</button>
   </div>
 
-  {#if spaces.list.length === 0}
+  {#if spaces.error}
+    <div class="error-state">
+      <p>Error: {spaces.error}</p>
+      <button class="retry-btn" onclick={() => spaces.fetchSpaces()}>Retry</button>
+    </div>
+  {/if}
+
+  {#if spaces.loading && spaces.list.length === 0}
+    <div class="loading-state">
+      <p>Loading spaces...</p>
+    </div>
+  {:else if spaces.list.length === 0}
     <div class="empty-state">
       <p class="empty">No spaces yet</p>
       <button class="create-btn" onclick={() => (createModalOpen = true)}>Create Space</button>
@@ -63,7 +81,7 @@
   <DocumentsModal
     space={docsModalSpace}
     open={docsModalOpen}
-    onclose={() => { docsModalOpen = false; docsModalSpace = null; }}
+    onclose={() => { docsModalOpen = false; docsModalSpaceId = null; }}
   />
 {/if}
 
@@ -100,13 +118,26 @@
     opacity: 0.9;
   }
 
-  .empty-state {
+  .error-state, .loading-state, .empty-state {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     margin-top: 4rem;
     gap: 1rem;
+  }
+
+  .error-state {
+    color: red;
+  }
+
+  .retry-btn {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    cursor: pointer;
   }
 
   .empty {

@@ -44,11 +44,9 @@ func main() {
 	}
 	cfg := config.GetConfig(environment)
 
-	//log.InitLogger(cfg, []constant.ContextKey{constant.ContextRequestUUID, constant.ContextRequestStartTime})
-
 	app := fiber.New(fiber.Config{
-		AppName:   "Default Example Go Project App",
-		BodyLimit: 10 * 1024 * 1024,
+		AppName:   cfg.App.Name,
+		BodyLimit: 1024 * 1024 * 1024,
 	})
 	app.Use(recovermiddleware.New())
 	app.Use(httpmiddleware.RequestMetaMiddleware())

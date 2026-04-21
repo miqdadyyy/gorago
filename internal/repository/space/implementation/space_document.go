@@ -19,12 +19,18 @@ func (r *SpaceDocumentRepository) GetSpaceDocuments(
 ) (spaceDocuments []*spacerpm.SpaceDocument, err error) {
 	dbInstance := r.GetDatabaseInstance()
 
+	dbInstance.Preload("asd")
+
 	if payload.SpaceID.Valid {
 		dbInstance = dbInstance.Where("space_id = ?", payload.SpaceID.Int64)
 	}
 
 	if payload.IngestionStatus.Valid {
 		dbInstance = dbInstance.Where("ingestion_status = ?", payload.IngestionStatus.Int64)
+	}
+
+	if len(payload.SpaceDocumentIDs) > 0 {
+		dbInstance = dbInstance.Where("id IN ?", payload.SpaceDocumentIDs)
 	}
 
 	if err = dbInstance.
@@ -88,6 +94,40 @@ func (r *SpaceDocumentRepository) UpdateSpaceDocument(
 	}
 
 	r.GetCacheInstance().Del(ctx, cacheKey)
+
+	return nil
+}
+
+func (r *SpaceDocumentRepository) DeleteSpaceDocument(
+	ctx context.Context,
+	id int64,
+	tx ...*gorm.DB,
+) (err error) {
+	cacheKey := fmt.Sprintf(spacerp.CacheKeyGetSpaceDocumentByID, id)
+
+	if err = r.GetDatabaseInstance(tx...).Table("space_documents").
+		Where("id = ?", id).
+		Delete(&spacerpm.SpaceDocument{}).
+		Error; err != nil {
+		return err
+	}
+
+	r.GetCacheInstance().Del(ctx, cacheKey)
+
+	return nil
+}
+
+func (r *SpaceDocumentRepository) DeleteSpaceDocumentsBySpaceID(
+	ctx context.Context,
+	spaceID int64,
+	tx ...*gorm.DB,
+) (err error) {
+	if err = r.GetDatabaseInstance(tx...).Table("space_documents").
+		Where("space_id = ?", spaceID).
+		Delete(&spacerpm.SpaceDocument{}).
+		Error; err != nil {
+		return err
+	}
 
 	return nil
 }

@@ -76,6 +76,25 @@ func (r *SpaceRepository) GetSpaceByID(
 	return space, nil
 }
 
+func (r *SpaceRepository) DeleteSpace(
+	ctx context.Context,
+	id int64,
+	tx ...*gorm.DB,
+) (err error) {
+	cacheKey := fmt.Sprintf(spacerp.CacheKeyGetSpaceByID, id)
+
+	if err = r.GetDatabaseInstance(tx...).Table("spaces").
+		Where("id = ?", id).
+		Delete(&spacerpm.Space{}).
+		Error; err != nil {
+		return err
+	}
+
+	r.GetCacheInstance().Del(ctx, cacheKey)
+
+	return nil
+}
+
 func NewSpaceRepository(
 	baseRepository *repository.BaseRepository,
 ) spacerp.ISpaceRepository {

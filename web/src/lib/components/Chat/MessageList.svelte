@@ -24,9 +24,10 @@
   {#if messages.length === 0}
     <div class="placeholder">Start a conversation...</div>
   {:else}
-    {#each messages as message (message.id)}
+    {#each messages as message, i (i)}
       <MessageBubble {message} />
     {/each}
+
   {/if}
 </div>
 

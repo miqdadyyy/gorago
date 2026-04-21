@@ -26,6 +26,22 @@ func NewBaseRepository(
 	}
 }
 
+func (r *BaseRepository) GetDatabaseInstanceWithOptions(opts ...RepositoryOptions) *gorm.DB {
+	cfg := NewRepositoryConfig(opts...)
+
+	dbInstance := r.db
+
+	if cfg.Transaction != nil {
+		dbInstance = cfg.Transaction
+	}
+
+	if cfg.Preload != "" {
+		dbInstance = dbInstance.Preload(cfg.Preload, cfg.PreloadArgs...)
+	}
+
+	return dbInstance
+}
+
 func (r *BaseRepository) GetDatabaseInstance(tx ...*gorm.DB) *gorm.DB {
 	if len(tx) > 0 && tx[0] != nil {
 		return tx[0]
@@ -40,6 +56,37 @@ func (r *BaseRepository) GetCacheInstance() cache.ICache {
 
 func (r *BaseRepository) GetEncryptionProvider() encryption.IEncryptionProvider {
 	return r.encryptionProvider
+}
+
+type RepositoryConfig struct {
+	Transaction *gorm.DB
+	Preload     string
+	PreloadArgs []any
+}
+
+type RepositoryOptions func(config *RepositoryConfig)
+
+func NewRepositoryConfig(opts ...RepositoryOptions) *RepositoryConfig {
+	config := &RepositoryConfig{}
+
+	for _, opt := range opts {
+		opt(config)
+	}
+
+	return config
+}
+
+func WithTransaction(tx *gorm.DB) RepositoryOptions {
+	return func(config *RepositoryConfig) {
+		config.Transaction = tx
+	}
+}
+
+func WithPreload(preload string, args ...any) RepositoryOptions {
+	return func(config *RepositoryConfig) {
+		config.Preload = preload
+		config.PreloadArgs = args
+	}
 }
 
 // TODO: Make decryption and encryption methods more generic

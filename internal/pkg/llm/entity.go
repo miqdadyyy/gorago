@@ -8,6 +8,7 @@ type (
 		Temperature float32
 		MaxTokens   int
 		Model       string
+		Stream      bool
 	}
 
 	GenerateResponse struct {
@@ -17,4 +18,3 @@ type (
 		Duration     time.Duration
 	}
 )
-

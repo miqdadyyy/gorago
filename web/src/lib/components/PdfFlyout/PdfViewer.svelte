@@ -14,42 +14,47 @@
   } = $props();
 
   let canvas: HTMLCanvasElement | undefined = $state();
+  let overlay: HTMLDivElement | undefined = $state();
   let loading = $state(true);
+  let errorMsg = $state('');
 
   $effect(() => {
-    // Track dependencies
     const _url = url;
     const _page = page;
     const _canvas = canvas;
+    const _overlay = overlay;
+    const _verbatim = verbatimText;
 
-    if (!_canvas) return;
+    if (!_canvas || !_overlay || !_url) return;
 
     loading = true;
+    errorMsg = '';
 
-    renderPdfPage(_url, _page, _canvas)
-      .then((totalPages) => {
+    renderPdfPage(_url, _page, _canvas, _overlay, _verbatim)
+      .then((result) => {
         loading = false;
-        onpagecount?.(totalPages);
+        onpagecount?.(result.numPages);
       })
-      .catch(() => {
+      .catch((err) => {
+        if (err?.name === 'RenderingCancelledException') return;
         loading = false;
+        errorMsg = err?.message || 'Failed to load PDF';
       });
   });
 </script>
 
 <div class="pdf-viewer">
-  <div class="canvas-container">
+  <div class="canvas-wrapper">
     {#if loading}
-      <div class="loading-overlay">
+      <div class="status-overlay">
         <div class="spinner"></div>
       </div>
     {/if}
+    {#if errorMsg}
+      <div class="status-overlay error">{errorMsg}</div>
+    {/if}
     <canvas bind:this={canvas}></canvas>
-  </div>
-
-  <div class="quote-box">
-    <span class="quote-label">Referenced text:</span>
-    <p class="quote-text">{verbatimText}</p>
+    <div class="highlight-overlay" bind:this={overlay}></div>
   </div>
 </div>
 
@@ -57,31 +62,46 @@
   .pdf-viewer {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    height: 100%;
   }
 
-  .canvas-container {
+  .canvas-wrapper {
     position: relative;
-    display: flex;
-    justify-content: center;
+    flex: 1;
+    overflow: auto;
     background: var(--bg-tertiary);
     border-radius: 6px;
-    overflow: hidden;
+    display: flex;
+    justify-content: center;
   }
 
-  .canvas-container canvas {
+  .canvas-wrapper canvas {
     max-width: 100%;
     height: auto;
   }
 
-  .loading-overlay {
+  .highlight-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  .status-overlay {
     position: absolute;
     inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     background: var(--bg-tertiary);
-    z-index: 1;
+    z-index: 2;
+  }
+
+  .status-overlay.error {
+    color: #ef4444;
+    font-size: 0.85rem;
+    padding: 1rem;
+    text-align: center;
   }
 
   .spinner {
@@ -94,31 +114,7 @@
   }
 
   @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
+    to { transform: rotate(360deg); }
   }
 
-  .quote-box {
-    background: var(--bg-tertiary);
-    border-left: 3px solid var(--accent);
-    padding: 0.75rem 1rem;
-    border-radius: 0 6px 6px 0;
-  }
-
-  .quote-label {
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-  }
-
-  .quote-text {
-    margin: 0.25rem 0 0;
-    font-style: italic;
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-    line-height: 1.5;
-  }
 </style>

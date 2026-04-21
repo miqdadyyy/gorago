@@ -1,19 +1,21 @@
 <script lang="ts">
   import type { Message } from '../../types/index.js';
+  import { parseMarkdown } from '../../utils/markdown.js';
   import SourceTag from './SourceTag.svelte';
 
   let { message }: { message: Message } = $props();
 
   let isUser = $derived(message.role === 'user');
   let hasSources = $derived(message.sources && message.sources.length > 0);
+  let htmlContent = $derived(parseMarkdown(message.content));
 </script>
 
 <div class="bubble-row" class:user={isUser} class:assistant={!isUser}>
   <div class="bubble" class:user-bubble={isUser} class:assistant-bubble={!isUser}>
-    <p class="content">{message.content}</p>
+    <div class="content">{@html htmlContent}</div>
     {#if hasSources && message.sources}
       <div class="sources">
-        {#each message.sources as source, i (source.documentId + '-' + source.page + '-' + i)}
+        {#each message.sources as source, i (source.documentUrl + '-' + source.pageNumber + '-' + i)}
           <SourceTag {source} />
         {/each}
       </div>
@@ -53,10 +55,66 @@
   }
 
   .content {
-    margin: 0;
     font-size: 0.9375rem;
     line-height: 1.5;
     color: var(--text-primary);
+  }
+
+  .content :global(p) {
+    margin: 0 0 0.5em;
+  }
+
+  .content :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .content :global(ul),
+  .content :global(ol) {
+    margin: 0.25em 0;
+    padding-left: 1.5em;
+  }
+
+  .content :global(li) {
+    margin-bottom: 0.15em;
+  }
+
+  .content :global(code) {
+    background: rgba(0, 0, 0, 0.15);
+    padding: 0.1em 0.35em;
+    border-radius: 3px;
+    font-size: 0.85em;
+  }
+
+  .content :global(pre) {
+    background: rgba(0, 0, 0, 0.15);
+    padding: 0.75em;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin: 0.5em 0;
+  }
+
+  .content :global(pre code) {
+    background: none;
+    padding: 0;
+  }
+
+  .content :global(strong) {
+    font-weight: 600;
+  }
+
+  .content :global(blockquote) {
+    border-left: 3px solid var(--accent);
+    margin: 0.5em 0;
+    padding: 0.25em 0.75em;
+    color: var(--text-secondary);
+  }
+
+  .content :global(h1),
+  .content :global(h2),
+  .content :global(h3),
+  .content :global(h4) {
+    margin: 0.5em 0 0.25em;
+    line-height: 1.3;
   }
 
   .sources {

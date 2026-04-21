@@ -33,5 +33,5 @@ func ProvideChunker(cfg config.Config) *chunker.Chunker {
 }
 
 func ProvidePDF() pdf.IPDF {
-	return pdf.NewPDFCpu()
+	return pdf.NewPDFPoppler()
 }

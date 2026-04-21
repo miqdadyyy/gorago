@@ -5,19 +5,20 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/miqdadyyy/gorago/internal/pkg/config"
 	"github.com/miqdadyyy/gorago/internal/pkg/llm"
 	"net/http"
 	"time"
 )
 
 type OllamaLLM struct {
-	baseURL    string
+	cfg        config.OllamaConfig
 	httpClient *http.Client
 }
 
-func NewOllamaLLM(baseURL string) *OllamaLLM {
+func NewOllamaLLM(cfg config.OllamaConfig) *OllamaLLM {
 	return &OllamaLLM{
-		baseURL:    baseURL,
+		cfg:        cfg,
 		httpClient: &http.Client{Timeout: 5 * time.Minute},
 	}
 }
@@ -41,11 +42,26 @@ type ollamaResponse struct {
 	TotalDuration   int64  `json:"total_duration"`
 }
 
-func (o *OllamaLLM) Generate(ctx context.Context, payload llm.GenerateRequest) (response llm.GenerateResponse, err error) {
+func (o *OllamaLLM) Generate(
+	ctx context.Context,
+	payload llm.GenerateRequest,
+) (response llm.GenerateResponse, err error) {
+	if payload.Model == "" {
+		payload.Model = o.cfg.Model
+	}
+
+	if payload.Temperature == 0 {
+		payload.Temperature = o.cfg.Temperature
+	}
+
+	if payload.MaxTokens == 0 {
+		payload.MaxTokens = o.cfg.MaxTokens
+	}
+
 	body, err := json.Marshal(ollamaRequest{
 		Model:  payload.Model,
 		Prompt: payload.Prompt,
-		Stream: false,
+		Stream: payload.Stream,
 		Options: options{
 			Temperature: payload.Temperature,
 			NumPredict:  payload.MaxTokens,
@@ -55,7 +71,12 @@ func (o *OllamaLLM) Generate(ctx context.Context, payload llm.GenerateRequest) (
 		return response, fmt.Errorf("ollama: marshal request: %w", err)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, o.baseURL+"/api/generate", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodPost,
+		o.cfg.BaseURL+"/api/generate",
+		bytes.NewReader(body),
+	)
 	if err != nil {
 		return response, fmt.Errorf("ollama: create request: %w", err)
 	}

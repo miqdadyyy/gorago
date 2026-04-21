@@ -9,6 +9,7 @@ import (
 	"github.com/miqdadyyy/gorago/internal/entity"
 	"github.com/miqdadyyy/gorago/internal/pkg/errors"
 	"github.com/miqdadyyy/gorago/internal/pkg/log"
+	"github.com/miqdadyyy/gorago/internal/pkg/pubsub"
 	"github.com/miqdadyyy/gorago/internal/pkg/storage"
 	spacerp "github.com/miqdadyyy/gorago/internal/repository/space"
 	spacerpm "github.com/miqdadyyy/gorago/internal/repository/space/models"
@@ -20,6 +21,7 @@ import (
 type SpaceUsecase struct {
 	db                      *gorm.DB
 	s3Client                storage.IStorage
+	pubsubClient            pubsub.IPubSub
 	spaceRepository         spacerp.ISpaceRepository
 	spaceDocumentRepository spacerp.ISpaceDocumentRepository
 }
@@ -38,11 +40,12 @@ func (u *SpaceUsecase) GetSpaceList(
 	response.Spaces = make([]spaceucm.SpaceListItem, 0)
 	for _, space := range spaces {
 		response.Spaces = append(response.Spaces, spaceucm.SpaceListItem{
-			ID:          space.ID,
-			Name:        space.Name,
-			Description: space.Description,
-			CreatedAt:   space.CreatedAt,
-			UpdatedAt:   space.UpdatedAt,
+			ID:            space.ID,
+			Name:          space.Name,
+			Description:   space.Description,
+			TotalDocument: space.TotalDocuments,
+			CreatedAt:     space.CreatedAt,
+			UpdatedAt:     space.UpdatedAt,
 		})
 	}
 
@@ -128,7 +131,7 @@ func (u *SpaceUsecase) UploadSpaceDocument(
 	}
 
 	dbTransaction := u.db.Begin()
-	totalUploadedFiles := 0
+	spaceDocumentIDs := make([]int64, 0)
 
 	for _, file := range request.Files {
 		filePath := fmt.Sprintf("space/%s/documents/%s", space.Name, file.Filename)
@@ -150,10 +153,10 @@ func (u *SpaceUsecase) UploadSpaceDocument(
 			return response, errors.New(fiber.StatusInternalServerError, err)
 		}
 
-		totalUploadedFiles++
+		spaceDocumentIDs = append(spaceDocumentIDs, spaceDocument.ID)
 	}
 
-	space.TotalDocuments += int64(totalUploadedFiles)
+	space.TotalDocuments += int64(len(spaceDocumentIDs))
 	if err = u.spaceRepository.UpdateSpace(ctx, space, dbTransaction); err != nil {
 		logger.Errorf("failed to update space: %v", err)
 		return response, errors.New(fiber.StatusInternalServerError, err)
@@ -164,18 +167,148 @@ func (u *SpaceUsecase) UploadSpaceDocument(
 		return response, errors.New(fiber.StatusInternalServerError, err)
 	}
 
+	for _, spaceDocumentID := range spaceDocumentIDs {
+		if err = u.pubsubClient.Publish(
+			ctx,
+			constant.PubSubTopicSpaceDocumentIngestion,
+			entity.ProcessDocumentIngestionRequest{SpaceDocumentID: spaceDocumentID},
+		); err != nil {
+			logger.Errorf("failed to publish message: %v", err)
+		}
+	}
+
+	return response, nil
+}
+
+func (u *SpaceUsecase) DeleteSpace(
+	ctx context.Context,
+	request entity.DeleteSpaceRequest,
+) (response entity.DeleteSpaceResponse, errs errors.IError) {
+	logger := log.WithContext(ctx)
+
+	space, err := u.spaceRepository.GetSpaceByID(ctx, request.ID)
+	if err != nil {
+		logger.Errorf("failed to get space by id: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	// Fetch documents before deleting for storage cleanup
+	documents, err := u.spaceDocumentRepository.GetSpaceDocuments(ctx, spacerpm.GetSpaceDocumentPayload{
+		SpaceID: null.IntFrom(space.ID),
+	})
+	if err != nil {
+		logger.Errorf("failed to get space documents: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	dbTransaction := u.db.Begin()
+
+	// Delete related chunks, ingestions, and documents
+	if err = dbTransaction.Where("space_id = ?", space.ID).Delete(&spacerpm.SpaceDocumentChunk{}).Error; err != nil {
+		dbTransaction.Rollback()
+		logger.Errorf("failed to delete space document chunks: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	if err = dbTransaction.Where("space_id = ?", space.ID).Delete(&spacerpm.SpaceDocumentIngestion{}).Error; err != nil {
+		dbTransaction.Rollback()
+		logger.Errorf("failed to delete space document ingestions: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	if err = u.spaceDocumentRepository.DeleteSpaceDocumentsBySpaceID(ctx, space.ID, dbTransaction); err != nil {
+		dbTransaction.Rollback()
+		logger.Errorf("failed to delete space documents: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	if err = u.spaceRepository.DeleteSpace(ctx, space.ID, dbTransaction); err != nil {
+		dbTransaction.Rollback()
+		logger.Errorf("failed to delete space: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	if err = dbTransaction.Commit().Error; err != nil {
+		logger.Errorf("failed to commit transaction: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	// Delete files from storage (best-effort after DB commit)
+	for _, doc := range documents {
+		_ = u.s3Client.DeleteObject(ctx, doc.FilePath)
+	}
+
+	return response, nil
+}
+
+func (u *SpaceUsecase) DeleteSpaceDocument(
+	ctx context.Context,
+	request entity.DeleteSpaceDocumentRequest,
+) (response entity.DeleteSpaceDocumentResponse, errs errors.IError) {
+	logger := log.WithContext(ctx)
+
+	space, err := u.spaceRepository.GetSpaceByID(ctx, request.SpaceID)
+	if err != nil {
+		logger.Errorf("failed to get space by id: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	doc, err := u.spaceDocumentRepository.GetSpaceDocumentByID(ctx, request.DocumentID)
+	if err != nil {
+		logger.Errorf("failed to get space document by id: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	dbTransaction := u.db.Begin()
+
+	// Delete related chunks and ingestions
+	if err = dbTransaction.Where("space_document_id = ?", doc.ID).Delete(&spacerpm.SpaceDocumentChunk{}).Error; err != nil {
+		dbTransaction.Rollback()
+		logger.Errorf("failed to delete space document chunks: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	if err = dbTransaction.Where("space_document_id = ?", doc.ID).Delete(&spacerpm.SpaceDocumentIngestion{}).Error; err != nil {
+		dbTransaction.Rollback()
+		logger.Errorf("failed to delete space document ingestions: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	if err = u.spaceDocumentRepository.DeleteSpaceDocument(ctx, doc.ID, dbTransaction); err != nil {
+		dbTransaction.Rollback()
+		logger.Errorf("failed to delete space document: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	space.TotalDocuments--
+	if err = u.spaceRepository.UpdateSpace(ctx, space, dbTransaction); err != nil {
+		dbTransaction.Rollback()
+		logger.Errorf("failed to update space: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	if err = dbTransaction.Commit().Error; err != nil {
+		logger.Errorf("failed to commit transaction: %v", err)
+		return response, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	// Delete file from storage
+	_ = u.s3Client.DeleteObject(ctx, doc.FilePath)
+
 	return response, nil
 }
 
 func NewSpaceUsecase(
 	db *gorm.DB,
 	s3Client storage.IStorage,
+	pubsubClient pubsub.IPubSub,
 	spaceRepository spacerp.ISpaceRepository,
 	spaceDocumentRepository spacerp.ISpaceDocumentRepository,
 ) spaceuc.ISpaceUsecase {
 	return &SpaceUsecase{
 		db:                      db,
 		s3Client:                s3Client,
+		pubsubClient:            pubsubClient,
 		spaceRepository:         spaceRepository,
 		spaceDocumentRepository: spaceDocumentRepository,
 	}

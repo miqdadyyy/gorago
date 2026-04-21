@@ -1,27 +1,26 @@
 <script lang="ts">
   import { ui, closeFlyout } from '../../stores/ui.svelte.js';
-  import { spaces } from '../../stores/spaces.svelte.js';
-  import type { Document } from '../../types/index.js';
   import PdfViewer from './PdfViewer.svelte';
 
   let currentPage = $state(1);
   let totalPages = $state(0);
 
-  function findDocument(documentId: string): Document | undefined {
-    for (const space of spaces.list) {
-      const doc = space.documents.find((d) => d.id === documentId);
-      if (doc) return doc;
-    }
-    return undefined;
-  }
-
   let source = $derived(ui.selectedSource);
-  let document = $derived(source ? findDocument(source.documentId) : undefined);
 
-  // Reset page when selected source changes
+  let documentName = $derived.by(() => {
+    if (!source) return '';
+    try {
+      const path = new URL(source.documentUrl).pathname;
+      const segments = path.split('/');
+      return decodeURIComponent(segments[segments.length - 1]);
+    } catch {
+      return source.documentUrl;
+    }
+  });
+
   $effect(() => {
     if (source) {
-      currentPage = source.page;
+      currentPage = source.pageNumber;
     }
   });
 
@@ -38,53 +37,52 @@
   }
 
   function handleOpenExternal() {
-    if (document) {
-      window.open(`${document.url}#page=${currentPage}`, '_blank');
+    if (source) {
+      window.open(source.documentUrl, '_blank');
     }
   }
 
   function handleKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') {
-      closeFlyout();
-    }
+    if (e.key === 'Escape') closeFlyout();
   }
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
 
 <aside class="pdf-flyout" class:open={ui.flyoutOpen}>
-  {#if source && document}
+  {#if source}
     <header class="flyout-header">
       <div class="header-info">
-        <h3 class="doc-name">{document.name}</h3>
-        <span class="page-label">Page {currentPage}</span>
+        <h3 class="doc-name">{documentName}</h3>
+        <span class="page-label">Page {currentPage}{totalPages ? ` / ${totalPages}` : ''}</span>
       </div>
       <div class="header-actions">
-        <button class="open-external-btn" onclick={handleOpenExternal} title="Open PDF in new tab">↗</button>
-        <button class="close-btn" onclick={closeFlyout} aria-label="Close flyout">&#10005;</button>
+        <button class="action-btn" onclick={handleOpenExternal} title="Open in new tab">↗</button>
+        <button class="action-btn" onclick={closeFlyout} aria-label="Close">&#10005;</button>
       </div>
     </header>
 
     <div class="flyout-body">
-      <PdfViewer url={document.url} page={currentPage} verbatimText={source.verbatimText} onpagecount={handlePageCount} />
+      <PdfViewer
+        url={source.documentUrl}
+        page={currentPage}
+        verbatimText={source.verbatimText}
+        onpagecount={handlePageCount}
+      />
     </div>
 
     <footer class="flyout-footer">
-      <button class="nav-btn" onclick={prevPage} disabled={currentPage <= 1}>
-        &larr; Prev
-      </button>
-      <span class="page-indicator">{currentPage} / {totalPages}</span>
-      <button class="nav-btn" onclick={nextPage} disabled={currentPage >= totalPages}>
-        Next &rarr;
-      </button>
+      <button class="nav-btn" onclick={prevPage} disabled={currentPage <= 1}>&larr; Prev</button>
+      <span class="page-indicator">{currentPage} / {totalPages || '?'}</span>
+      <button class="nav-btn" onclick={nextPage} disabled={totalPages > 0 && currentPage >= totalPages}>Next &rarr;</button>
     </footer>
   {/if}
 </aside>
 
 <style>
   .pdf-flyout {
-    width: 400px;
-    min-width: 400px;
+    width: 600px;
+    min-width: 600px;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -108,10 +106,7 @@
     gap: 0.5rem;
   }
 
-  .header-info {
-    min-width: 0;
-    flex: 1;
-  }
+  .header-info { min-width: 0; flex: 1; }
 
   .doc-name {
     margin: 0;
@@ -135,7 +130,7 @@
     flex-shrink: 0;
   }
 
-  .open-external-btn {
+  .action-btn {
     background: none;
     border: none;
     color: var(--text-secondary);
@@ -146,32 +141,15 @@
     line-height: 1;
   }
 
-  .open-external-btn:hover {
-    background: var(--bg-tertiary);
-    color: var(--accent);
-  }
-
-  .close-btn {
-    background: none;
-    border: none;
-    color: var(--text-secondary);
-    cursor: pointer;
-    font-size: 1rem;
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
-    line-height: 1;
-    flex-shrink: 0;
-  }
-
-  .close-btn:hover {
+  .action-btn:hover {
     background: var(--bg-tertiary);
     color: var(--text-primary);
   }
 
   .flyout-body {
     flex: 1;
-    overflow-y: auto;
-    padding: 1rem;
+    overflow: hidden;
+    padding: 0.5rem;
   }
 
   .flyout-footer {

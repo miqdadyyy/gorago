@@ -12,10 +12,16 @@ import (
 	http2 "github.com/miqdadyyy/gorago/internal/middleware/http"
 	"github.com/miqdadyyy/gorago/internal/pkg/provider"
 	"github.com/miqdadyyy/gorago/internal/pkg/repository"
+	implementation3 "github.com/miqdadyyy/gorago/internal/repository/conversation/implementation"
 	"github.com/miqdadyyy/gorago/internal/repository/example/implementation"
-	implementation3 "github.com/miqdadyyy/gorago/internal/repository/space/implementation"
+	implementation4 "github.com/miqdadyyy/gorago/internal/repository/space/implementation"
+	implementation5 "github.com/miqdadyyy/gorago/internal/usecase/conversation/implementation"
 	implementation2 "github.com/miqdadyyy/gorago/internal/usecase/example/implementation"
-	implementation4 "github.com/miqdadyyy/gorago/internal/usecase/space/implementation"
+	implementation6 "github.com/miqdadyyy/gorago/internal/usecase/space/implementation"
+)
+
+import (
+	_ "github.com/miqdadyyy/gorago/docs/http"
 )
 
 // Injectors from wire.go:
@@ -26,26 +32,32 @@ func InitHandler() *http.Handler {
 	exampleRepositoryInterface := implementation.NewExampleRepository()
 	iPubSub := provider.ProvidePubSub(config)
 	iExampleUsecase := implementation2.NewExampleUsecase(exampleRepositoryInterface, iPubSub)
-	db := provider.ProvideDatabase(config)
+	iEmbedder := provider.ProvideEmbedder(config)
+	illm := provider.ProvideLLM(config)
 	iStorage := provider.ProvideStorage(config)
+	db := provider.ProvideDatabase(config)
 	iCache := provider.ProvideCacheClient(config)
 	iEncryptionProvider := provider.ProvideEncryptionProvider(config)
 	baseRepository := repository.NewBaseRepository(db, iCache, iEncryptionProvider)
-	iSpaceRepository := implementation3.NewSpaceRepository(baseRepository)
-	iSpaceDocumentRepository := implementation3.NewSpaceDocumentRepository(baseRepository)
-	iSpaceUsecase := implementation4.NewSpaceUsecase(db, iStorage, iSpaceRepository, iSpaceDocumentRepository)
-	handler := http.NewHandler(logger, iExampleUsecase, iSpaceUsecase)
+	iConversationRepository := implementation3.NewConversationRepository(baseRepository)
+	iConversationMessageRepository := implementation3.NewConversationMessageRepository(baseRepository)
+	iSpaceDocumentRepository := implementation4.NewSpaceDocumentRepository(baseRepository)
+	iSpaceDocumentChunkRepository := implementation4.NewSpaceDocumentChunk(baseRepository)
+	iConversationUsecase := implementation5.NewConversationUsecase(iEmbedder, illm, iStorage, iConversationRepository, iConversationMessageRepository, iSpaceDocumentRepository, iSpaceDocumentChunkRepository)
+	iSpaceRepository := implementation4.NewSpaceRepository(baseRepository)
+	iSpaceUsecase := implementation6.NewSpaceUsecase(db, iStorage, iPubSub, iSpaceRepository, iSpaceDocumentRepository)
+	handler := http.NewHandler(logger, iExampleUsecase, iConversationUsecase, iSpaceUsecase)
 	return handler
 }
 
 // wire.go:
 
 var (
-	PkgSet = wire.NewSet(provider.ProvideConfig, provider.ProvidePubSub, provider.ProvideHttpLogger, provider.ProvideDatabase, provider.ProvideCacheClient, provider.ProvideEncryptionProvider, repository.NewBaseRepository, provider.ProvideLLM, provider.ProvideStorage)
+	PkgSet = wire.NewSet(provider.ProvideConfig, provider.ProvidePubSub, provider.ProvideHttpLogger, provider.ProvideDatabase, provider.ProvideCacheClient, provider.ProvideEncryptionProvider, repository.NewBaseRepository, provider.ProvideLLM, provider.ProvideEmbedder, provider.ProvideStorage)
 
-	RepoSet = wire.NewSet(implementation.NewExampleRepository, implementation3.NewSpaceRepository, implementation3.NewSpaceDocumentRepository, implementation3.NewSpaceDocumentIngestionRepository, implementation3.NewSpaceDocumentChunk)
+	RepoSet = wire.NewSet(implementation.NewExampleRepository, implementation3.NewConversationRepository, implementation3.NewConversationMessageRepository, implementation4.NewSpaceRepository, implementation4.NewSpaceDocumentRepository, implementation4.NewSpaceDocumentIngestionRepository, implementation4.NewSpaceDocumentChunk)
 
-	UsecaseSet = wire.NewSet(implementation2.NewExampleUsecase, implementation4.NewSpaceUsecase)
+	UsecaseSet = wire.NewSet(implementation2.NewExampleUsecase, implementation5.NewConversationUsecase, implementation6.NewSpaceUsecase)
 
 	AllSet = wire.NewSet(
 		PkgSet,

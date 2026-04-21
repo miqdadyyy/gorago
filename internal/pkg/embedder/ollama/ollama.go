@@ -40,7 +40,11 @@ func (e *OllamaEmbedder) Embed(ctx context.Context, text string) (vectors []floa
 	defer resp.Close()
 
 	if resp.StatusCode() != fiber.StatusOK {
-		logger.Errorf("received non-OK response from ollama: %d", resp.StatusCode())
+		logger.Errorf(
+			"received non-OK response from ollama [%d], body: %s",
+			resp.StatusCode(),
+			resp.Body(),
+		)
 		return nil, fmt.Errorf("ollama: non-OK response: %d", resp.StatusCode())
 	}
 
@@ -51,7 +55,7 @@ func (e *OllamaEmbedder) Embed(ctx context.Context, text string) (vectors []floa
 		return nil, err
 	}
 
-	return vectors, nil
+	return result.Embedding, nil
 }
 
 func NewOllamaEmbedder(
