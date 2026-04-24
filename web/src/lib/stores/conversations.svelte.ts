@@ -1,6 +1,6 @@
 import type { Conversation, Message } from '../types/index.js';
 import { mapConversationMessage } from '../types/index.js';
-import * as api from '../api/conversation.js';
+import { getConversationList, createConversation, getConversationDetail, sendMessageStream } from '../api/conversation.js';
 
 let conversationList = $state<Conversation[]>([]);
 let loading = $state(false);
@@ -25,7 +25,7 @@ export const conversations = {
     loading = true;
     error = null;
     try {
-      const response = await api.getConversationList(spaceId);
+      const response = await getConversationList(spaceId);
       const items = response.data?.conversations ?? [];
       // Replace conversations for this space (keep other spaces intact)
       conversationList = [
@@ -46,7 +46,7 @@ export const conversations = {
   },
   async createConversation(spaceId: number): Promise<Conversation | null> {
     try {
-      const response = await api.createConversation(spaceId);
+      const response = await createConversation(spaceId);
       const newConversation: Conversation = {
         id: response.data.conversation_id,
         spaceId,
@@ -65,7 +65,7 @@ export const conversations = {
     loading = true;
     error = null;
     try {
-      const response = await api.getConversationDetail(conversationId);
+      const response = await getConversationDetail(conversationId);
       const detail = response.data;
       const conv = conversationList.find((c) => c.id === conversationId);
       if (conv) {
@@ -82,6 +82,8 @@ export const conversations = {
     const conversation = conversationList.find((c) => c.id === conversationId);
     if (!conversation) return null;
 
+    const isFirstMessage = conversation.messages.filter((m) => m.role === 'user').length === 0;
+
     // Add user message locally
     const userMessage: Message = {
       role: 'user',
@@ -90,17 +92,66 @@ export const conversations = {
     };
     conversation.messages.push(userMessage);
 
-    // Update title on first user message
-    if (conversation.messages.filter((m) => m.role === 'user').length === 1) {
-      conversation.title = content.length > 50 ? content.slice(0, 50) + '...' : content;
-    }
+    // Add placeholder assistant message — push first, then get the
+    // proxied reference from the array so Svelte 5 reactivity works.
+    conversation.messages.push({
+      role: 'assistant',
+      content: '',
+      createdAt: new Date(),
+      streaming: true,
+      streamingPhase: 'searching',
+    });
+    const placeholder = conversation.messages[conversation.messages.length - 1];
+
+    let titleReceived = false;
 
     try {
-      const response = await api.sendMessage(conversationId, content);
-      const assistantMessage = mapConversationMessage(response.data.message);
-      conversation.messages.push(assistantMessage);
-      return assistantMessage;
+      await sendMessageStream(conversationId, content, {
+        onStatus(phase) {
+          placeholder.streamingPhase = phase as 'searching' | 'generating';
+        },
+        onToken(tokenContent) {
+          placeholder.content += tokenContent;
+        },
+        onDone(message) {
+          // Replace placeholder with authoritative message
+          const mapped = mapConversationMessage(message);
+          placeholder.content = mapped.content;
+          placeholder.sources = mapped.sources;
+          placeholder.createdAt = mapped.createdAt;
+          placeholder.streaming = false;
+          placeholder.streamingPhase = undefined;
+        },
+        onTitleUpdate(title) {
+          titleReceived = true;
+          conversation.title = title;
+        },
+        onError(errorMsg) {
+          placeholder.content = placeholder.content || `Error: ${errorMsg}`;
+          placeholder.streaming = false;
+          placeholder.streamingPhase = undefined;
+          error = errorMsg;
+        },
+      });
+
+      // Fallback: if first message and title wasn't received via SSE,
+      // re-fetch from server to get the LLM-generated title
+      if (isFirstMessage && !titleReceived) {
+        try {
+          const response = await getConversationDetail(conversationId);
+          if (response.data?.title && response.data.title !== 'New Chat') {
+            conversation.title = response.data.title;
+          }
+        } catch {
+          // Ignore — title update is best-effort
+        }
+      }
+
+      return placeholder;
     } catch (e: any) {
+      placeholder.content = placeholder.content || `Error: ${e.message}`;
+      placeholder.streaming = false;
+      placeholder.streamingPhase = undefined;
       error = e.message;
       return null;
     }

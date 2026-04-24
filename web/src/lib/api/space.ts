@@ -63,6 +63,92 @@ export async function deleteSpace(id: number): Promise<ApiResponse<null>> {
   return response.json();
 }
 
+export interface DocumentStatusEvent {
+  document_id: number;
+  ingestion_status: number;
+  total_pages: number;
+  file_name: string;
+}
+
+export interface DocumentStatusSSECallbacks {
+  onStatus: (event: DocumentStatusEvent) => void;
+  onDone: () => void;
+  onError: (error: string) => void;
+}
+
+export function subscribeDocumentStatus(
+  spaceId: number,
+  callbacks: DocumentStatusSSECallbacks,
+): AbortController {
+  const controller = new AbortController();
+
+  fetch(`${API_BASE_URL}/${spaceId}/documents/status`, {
+    signal: controller.signal,
+  })
+    .then(async (response) => {
+      if (!response.ok) {
+        callbacks.onError('Failed to connect to document status stream');
+        return;
+      }
+      if (!response.body) {
+        callbacks.onError('No response body for streaming');
+        return;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop() ?? '';
+
+          for (const part of parts) {
+            if (!part.trim()) continue;
+
+            let eventType = '';
+            let eventData = '';
+
+            for (const line of part.split('\n')) {
+              if (line.startsWith('event: ')) {
+                eventType = line.slice(7).trim();
+              } else if (line.startsWith('data: ')) {
+                eventData = line.slice(6);
+              }
+            }
+
+            if (!eventType || !eventData) continue;
+
+            try {
+              const parsed = JSON.parse(eventData);
+              if (eventType === 'status') {
+                callbacks.onStatus(parsed);
+              } else if (eventType === 'done') {
+                callbacks.onDone();
+              }
+            } catch {
+              callbacks.onError(`Failed to parse SSE data: ${eventData}`);
+            }
+          }
+        }
+      } finally {
+        reader.releaseLock();
+      }
+    })
+    .catch((err) => {
+      if (err.name !== 'AbortError') {
+        callbacks.onError(err.message);
+      }
+    });
+
+  return controller;
+}
+
 export async function deleteSpaceDocument(spaceId: number, documentId: number): Promise<ApiResponse<null>> {
   const response = await fetch(`${API_BASE_URL}/${spaceId}/documents/${documentId}`, {
     method: 'DELETE',

@@ -54,6 +54,20 @@ func (r *ConversationRepository) GetConversationsBySpaceID(
 	return conversations, nil
 }
 
+func (r *ConversationRepository) UpdateConversation(
+	ctx context.Context,
+	conversation *conversationrpm.Conversation,
+	tx ...*gorm.DB,
+) (err error) {
+	dbInstance := r.GetDatabaseInstance(tx...)
+
+	if err = dbInstance.Save(conversation).Error; err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func NewConversationRepository(
 	baseRepository *repository.BaseRepository,
 ) conversationrp.IConversationRepository {

@@ -22,5 +22,9 @@ type IConversationUsecase interface {
 	SendMessage(
 		ctx context.Context,
 		request entity.SendMessageRequest,
-	) (response entity.SendMessageResponse, errs errors.IError)
+	) (<-chan entity.SSEEvent, errors.IError)
+	SendMessageSync(
+		ctx context.Context,
+		request entity.SendMessageRequest,
+	) (entity.SendMessageSyncResponse, errors.IError)
 }

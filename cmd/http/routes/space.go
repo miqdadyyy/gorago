@@ -11,6 +11,7 @@ func InitSpaceRouter(router fiber.Router, h *http.Handler) {
 	router.Post("/", h.CreateNewSpace)
 	router.Get("/:id", h.GetSpaceDetail)
 	router.Post("/:id/documents", h.UploadSpaceDocument)
+	router.Get("/:id/documents/status", h.GetDocumentStatusStream)
 	router.Delete("/:id", h.DeleteSpace)
 	router.Delete("/:id/documents/:documentId", h.DeleteSpaceDocument)
 

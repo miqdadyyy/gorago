@@ -28,4 +28,8 @@ type ISpaceUsecase interface {
 		ctx context.Context,
 		request entity.DeleteSpaceDocumentRequest,
 	) (response entity.DeleteSpaceDocumentResponse, errs errors.IError)
+	GetDocumentStatusStream(
+		ctx context.Context,
+		request entity.GetDocumentStatusStreamRequest,
+	) (<-chan entity.SSEEvent, errors.IError)
 }

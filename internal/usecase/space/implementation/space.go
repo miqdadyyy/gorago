@@ -16,6 +16,7 @@ import (
 	spaceuc "github.com/miqdadyyy/gorago/internal/usecase/space"
 	spaceucm "github.com/miqdadyyy/gorago/internal/usecase/space/models"
 	"gorm.io/gorm"
+	"time"
 )
 
 type SpaceUsecase struct {
@@ -296,6 +297,78 @@ func (u *SpaceUsecase) DeleteSpaceDocument(
 	_ = u.s3Client.DeleteObject(ctx, doc.FilePath)
 
 	return response, nil
+}
+
+func (u *SpaceUsecase) GetDocumentStatusStream(
+	ctx context.Context,
+	request entity.GetDocumentStatusStreamRequest,
+) (<-chan entity.SSEEvent, errors.IError) {
+	logger := log.WithContext(ctx)
+
+	_, err := u.spaceRepository.GetSpaceByID(ctx, request.SpaceID)
+	if err != nil {
+		logger.Errorf("failed to get space: %v", err)
+		return nil, errors.New(fiber.StatusInternalServerError, err)
+	}
+
+	ch := make(chan entity.SSEEvent, 16)
+
+	go func() {
+		defer close(ch)
+
+		// Track last known status per document to only emit changes
+		lastStatus := make(map[int64]int)
+		ticker := time.NewTicker(2 * time.Second)
+		defer ticker.Stop()
+
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				documents, err := u.spaceDocumentRepository.GetSpaceDocuments(
+					ctx,
+					spacerpm.GetSpaceDocumentPayload{
+						SpaceID: null.IntFrom(request.SpaceID),
+					},
+				)
+				if err != nil {
+					logger.Errorf("failed to get documents for status stream: %v", err)
+					continue
+				}
+
+				allCompleted := true
+				for _, doc := range documents {
+					prev, exists := lastStatus[doc.ID]
+					if !exists || prev != doc.IngestionStatus {
+						lastStatus[doc.ID] = doc.IngestionStatus
+						ch <- entity.SSEEvent{
+							Type: entity.SSEEventTypeStatus,
+							Data: entity.DocumentStatusEvent{
+								DocumentID:      doc.ID,
+								IngestionStatus: doc.IngestionStatus,
+								TotalPages:      doc.TotalPages,
+								FileName:        doc.FileName,
+							},
+						}
+					}
+					if doc.IngestionStatus < constant.IngestionStatusFinishPageIngestion {
+						allCompleted = false
+					}
+				}
+
+				if allCompleted && len(documents) > 0 {
+					ch <- entity.SSEEvent{
+						Type: entity.SSEEventTypeDone,
+						Data: map[string]string{"message": "all documents completed"},
+					}
+					return
+				}
+			}
+		}
+	}()
+
+	return ch, nil
 }
 
 func NewSpaceUsecase(

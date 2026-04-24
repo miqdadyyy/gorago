@@ -18,3 +18,12 @@ type (
 		Duration     time.Duration
 	}
 )
+
+type GenerateStreamChunk struct {
+	Content      string
+	Done         bool
+	InputTokens  int
+	OutputTokens int
+	Duration     time.Duration
+	Err          error
+}

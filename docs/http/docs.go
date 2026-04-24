@@ -71,7 +71,60 @@ const docTemplate = `{
         },
         "/api/conversation/{id}/message": {
             "post": {
-                "description": "Send a message to a specific conversation",
+                "description": "Send a message and receive streaming SSE response with status updates and tokens",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "text/event-stream"
+                ],
+                "tags": [
+                    "Conversation"
+                ],
+                "summary": "Send a message to a conversation (SSE streaming)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Conversation ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Send message request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_entity.SendMessageRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "SSE event stream",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/conversation/{id}/message/sync": {
+            "post": {
+                "description": "Send a message and receive a complete response. Designed for external API consumers.",
                 "consumes": [
                     "application/json"
                 ],
@@ -81,7 +134,7 @@ const docTemplate = `{
                 "tags": [
                     "Conversation"
                 ],
-                "summary": "Send a message to a conversation",
+                "summary": "Send a message to a conversation (synchronous)",
                 "parameters": [
                     {
                         "type": "integer",
@@ -104,7 +157,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_entity.SendMessageResponse"
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_entity.SendMessageSyncResponse"
                         }
                     },
                     "400": {
@@ -418,6 +471,47 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/space/{id}/documents/status": {
+            "get": {
+                "description": "Stream real-time document ingestion status updates for a space via SSE",
+                "produces": [
+                    "text/event-stream"
+                ],
+                "tags": [
+                    "Space"
+                ],
+                "summary": "Stream document ingestion status updates (SSE)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Space ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "SSE event stream",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/space/{id}/documents/{documentId}": {
             "delete": {
                 "description": "Delete a specific document from a space",
@@ -598,7 +692,7 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_miqdadyyy_gorago_internal_entity.SendMessageResponse": {
+        "github_com_miqdadyyy_gorago_internal_entity.SendMessageSyncResponse": {
             "type": "object",
             "properties": {
                 "message": {

@@ -1,4 +1,6 @@
-import type { ApiResponse, GetConversationListResponse, CreateConversationResponse, GetConversationDetailResponse, SendMessageResponse } from '../types/index.js';
+import type { ApiResponse, GetConversationListResponse, CreateConversationResponse, GetConversationDetailResponse } from '../types/index.js';
+import type { SSECallbacks } from '../utils/sse.js';
+import { parseSSEStream } from '../utils/sse.js';
 
 const SPACE_API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/space';
 const CONVERSATION_API_URL = import.meta.env.VITE_CONVERSATION_API_BASE_URL || 'http://localhost:8080/api/conversation';
@@ -29,7 +31,11 @@ export async function getConversationDetail(conversationId: number): Promise<Api
   return response.json();
 }
 
-export async function sendMessage(conversationId: number, content: string): Promise<ApiResponse<SendMessageResponse>> {
+export async function sendMessageStream(
+  conversationId: number,
+  content: string,
+  callbacks: SSECallbacks,
+): Promise<void> {
   const response = await fetch(`${CONVERSATION_API_URL}/${conversationId}/message`, {
     method: 'POST',
     headers: {
@@ -40,5 +46,9 @@ export async function sendMessage(conversationId: number, content: string): Prom
   if (!response.ok) {
     throw new Error('Failed to send message');
   }
-  return response.json();
+  if (!response.body) {
+    throw new Error('No response body for streaming');
+  }
+
+  await parseSSEStream(response.body.getReader(), callbacks);
 }

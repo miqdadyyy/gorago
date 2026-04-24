@@ -22,6 +22,11 @@ type IConversationRepository interface {
 		ctx context.Context,
 		spaceID int64,
 	) (conversations []*conversationrpm.Conversation, err error)
+	UpdateConversation(
+		ctx context.Context,
+		conversation *conversationrpm.Conversation,
+		tx ...*gorm.DB,
+	) (err error)
 }
 
 type IConversationMessageRepository interface {

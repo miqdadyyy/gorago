@@ -196,6 +196,8 @@ export interface Message {
     content: string;
     sources?: Source[];
     createdAt: Date;
+    streaming?: boolean;
+    streamingPhase?: 'searching' | 'generating';
 }
 
 export interface Source {

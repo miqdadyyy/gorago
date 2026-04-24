@@ -82,7 +82,7 @@ definitions:
       conversation_id:
         type: integer
     type: object
-  github_com_miqdadyyy_gorago_internal_entity.SendMessageResponse:
+  github_com_miqdadyyy_gorago_internal_entity.SendMessageSyncResponse:
     properties:
       message:
         $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_usecase_conversation_models.ConversationMessageItem'
@@ -189,7 +189,44 @@ paths:
     post:
       consumes:
       - application/json
-      description: Send a message to a specific conversation
+      description: Send a message and receive streaming SSE response with status updates
+        and tokens
+      parameters:
+      - description: Conversation ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Send message request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.SendMessageRequest'
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE event stream
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Send a message to a conversation (SSE streaming)
+      tags:
+      - Conversation
+  /api/conversation/{id}/message/sync:
+    post:
+      consumes:
+      - application/json
+      description: Send a message and receive a complete response. Designed for external
+        API consumers.
       parameters:
       - description: Conversation ID
         in: path
@@ -208,7 +245,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.SendMessageResponse'
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.SendMessageSyncResponse'
         "400":
           description: Bad Request
           schema:
@@ -217,7 +254,7 @@ paths:
           description: Internal Server Error
           schema:
             $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
-      summary: Send a message to a conversation
+      summary: Send a message to a conversation (synchronous)
       tags:
       - Conversation
   /api/space:
@@ -448,6 +485,34 @@ paths:
           schema:
             $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
       summary: Delete a space document
+      tags:
+      - Space
+  /api/space/{id}/documents/status:
+    get:
+      description: Stream real-time document ingestion status updates for a space
+        via SSE
+      parameters:
+      - description: Space ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE event stream
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Stream document ingestion status updates (SSE)
       tags:
       - Space
 swagger: "2.0"

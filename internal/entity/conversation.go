@@ -45,7 +45,22 @@ type (
 		Content        string `json:"content"`
 	}
 
-	SendMessageResponse struct {
+	SendMessageSyncResponse struct {
 		Message conversationucm.ConversationMessageItem `json:"message"`
 	}
 )
+
+type SSEEventType string
+
+const (
+	SSEEventTypeStatus      SSEEventType = "status"
+	SSEEventTypeToken       SSEEventType = "token"
+	SSEEventTypeDone        SSEEventType = "done"
+	SSEEventTypeError       SSEEventType = "error"
+	SSEEventTypeTitleUpdate SSEEventType = "title_update"
+)
+
+type SSEEvent struct {
+	Type SSEEventType
+	Data any
+}

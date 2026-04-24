@@ -3,11 +3,14 @@ package implementation
 import (
 	"context"
 	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+
 	"github.com/miqdadyyy/gorago/internal/constant"
 	"github.com/miqdadyyy/gorago/internal/pkg/log"
 	conversationrpm "github.com/miqdadyyy/gorago/internal/repository/conversation/models"
 	spacerpm "github.com/miqdadyyy/gorago/internal/repository/space/models"
-	"strings"
 )
 
 func buildPrompt(
@@ -69,14 +72,24 @@ func buildConversationHistory(histories []*conversationrpm.ConversationMessage) 
 
 	for _, history := range histories[startHistoryIndex:] {
 		_, _ = fmt.Fprintf(&sb, "%s: %s\n", strings.ToUpper(history.Role), history.Content)
-		//sb.WriteString(
-		//	fmt.Sprintf(
-		//		"%s: %s\n",
-		//		strings.ToUpper(history.Role),
-		//		history.Content,
-		//	),
-		//)
 	}
 
 	return sb.String()
+}
+
+var citationRegex = regexp.MustCompile(`\[Source (\d+)\]`)
+
+// parseCitedSources extracts unique 1-based source indices from [Source N] citations.
+func parseCitedSources(text string) map[int]bool {
+	matches := citationRegex.FindAllStringSubmatch(text, -1)
+	if len(matches) == 0 {
+		return nil
+	}
+	cited := make(map[int]bool)
+	for _, match := range matches {
+		if idx, err := strconv.Atoi(match[1]); err == nil {
+			cited[idx] = true
+		}
+	}
+	return cited
 }

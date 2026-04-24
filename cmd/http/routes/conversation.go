@@ -9,4 +9,5 @@ import (
 func InitConversationRouter(router fiber.Router, h *http.Handler) {
 	router.Get("/:id", h.GetConversationDetail)
 	router.Post("/:id/message", h.SendMessage)
+	router.Post("/:id/message/sync", h.SendMessageSync)
 }

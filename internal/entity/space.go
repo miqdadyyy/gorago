@@ -55,4 +55,15 @@ type (
 
 	DeleteSpaceDocumentResponse struct {
 	}
+
+	GetDocumentStatusStreamRequest struct {
+		SpaceID int64 `json:"space_id"`
+	}
+
+	DocumentStatusEvent struct {
+		DocumentID      int64  `json:"document_id"`
+		IngestionStatus int    `json:"ingestion_status"`
+		TotalPages      int    `json:"total_pages"`
+		FileName        string `json:"file_name"`
+	}
 )

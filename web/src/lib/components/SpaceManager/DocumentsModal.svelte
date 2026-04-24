@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Space } from '../../types/index.js';
-  import { ingestionStatusFromCode, ingestionStatusLabel } from '../../types/index.js';
+  import { ingestionStatusFromCode, ingestionStatusLabel, INGESTION_STATUS } from '../../types/index.js';
   import { spaces } from '../../stores/spaces.svelte.js';
 
   let {
@@ -12,6 +12,18 @@
     open: boolean;
     onclose: () => void;
   } = $props();
+
+  // Subscribe to document status SSE when modal opens and has processing documents
+  $effect(() => {
+    if (open && space.documents.some((d) => d.ingestionStatus < INGESTION_STATUS.FINISH_PAGE_INGESTION)) {
+      spaces.subscribeDocumentStatus(space.id);
+    }
+    return () => {
+      if (open) {
+        spaces.unsubscribeDocumentStatus(space.id);
+      }
+    };
+  });
 
   let fileInput: HTMLInputElement | undefined = $state();
   let selectedFiles = $state<File[]>([]);

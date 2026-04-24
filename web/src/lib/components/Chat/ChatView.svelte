@@ -37,8 +37,11 @@
     if (!ui.activeConversationId) return;
 
     isTyping = true;
-    await conversations.sendMessage(ui.activeConversationId, text);
-    isTyping = false;
+    try {
+      await conversations.sendMessage(ui.activeConversationId, text);
+    } finally {
+      isTyping = false;
+    }
   }
 </script>
 
