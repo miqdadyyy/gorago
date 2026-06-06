@@ -30,17 +30,6 @@ redis:
 
 worker_app:
   provider: "nats"
-  nsq:
-    prefix: "example_"
-    deferred_time_in_second: 5
-    nsqd_host: "localhost"
-    nsqd_port: "4150"
-    nsq_lookupd_address: "127.0.0.1:4161"
-    default_max_in_flight: 100
-    default_max_attempt: 5
-    default_workers: 50
-  redis:
-    connection: "redis://localhost:6379"
   nats:
     url: "nats://127.0.0.1:4222"
 
@@ -51,11 +40,11 @@ log:
     rotation: false
 
 storage:
-  endpoint: "http://localhost:9000"
-  access_key: "access-key"
-  secret_access_key: "secret-key"
+  endpoint: "http://localhost:20000"
+  access_key: "miqdad"
+  secret_access_key: "monalisa123"
   use_ssl: true
-  bucket: "bucket"
+  bucket: "boon-vault"
   region: "us-west-2"
 
 jwt:
@@ -69,15 +58,16 @@ encryption:
 llm:
   provider: "ollama"
   ollama:
-    host: "http://localhost:11434"
+    base_url: "http://192.168.1.23:11434"
     model: "gemma4:e2b"
 
 embedding:
   provider: "ollama"
   ollama:
-    host: "http://localhost:11434"
-    model: "gemma4:e2b"
+    base_url: "http://192.168.1.23:11434"
+    model: "nomic-embed-text"
+#    model: "qwen3-embedding"
 
 chunker:
-  max_tokens: 500
-  overlap: 50
+  max_tokens: 800
+  overlap: 150

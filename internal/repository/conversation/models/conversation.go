@@ -9,5 +9,7 @@ type (
 		Title     string     `gorm:"column:title"                       json:"title"`
 		CreatedAt *time.Time `gorm:"column:created_at"                  json:"created_at"`
 		UpdatedAt *time.Time `gorm:"column:updated_at"                  json:"updated_at"`
+
+		Messages []*ConversationMessage `gorm:"foreignKey:ConversationID" json:"messages"`
 	}
 )

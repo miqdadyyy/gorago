@@ -1,6 +1,10 @@
 package http
 
 import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -17,7 +21,7 @@ import (
 // @Produce json
 // @Success 200 {object} entity.GetSpaceListResponse
 // @Failure 500 {object} response.ErrorResponse
-// @Router /spaces [get]
+// @Router /api/space [get]
 func (h *Handler) GetSpaceList(ctx fiber.Ctx) error {
 	res, errs := h.spaceUsecase.GetSpaceList(ctx.Context())
 	if errs != nil {
@@ -37,7 +41,7 @@ func (h *Handler) GetSpaceList(ctx fiber.Ctx) error {
 // @Success 200 {object} entity.CreateNewSpaceResponse
 // @Failure 400 {object} response.ErrorResponse
 // @Failure 500 {object} response.ErrorResponse
-// @Router /spaces [post]
+// @Router /api/space [post]
 func (h *Handler) CreateNewSpace(ctx fiber.Ctx) error {
 	var req entity.CreateNewSpaceRequest
 	if err := ctx.Bind().Body(&req); err != nil {
@@ -62,7 +66,7 @@ func (h *Handler) CreateNewSpace(ctx fiber.Ctx) error {
 // @Success 200 {object} entity.GetSpaceDetailResponse
 // @Failure 400 {object} response.ErrorResponse
 // @Failure 500 {object} response.ErrorResponse
-// @Router /spaces/{id} [get]
+// @Router /api/space/{id} [get]
 func (h *Handler) GetSpaceDetail(ctx fiber.Ctx) error {
 	spaceID, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
 	if err != nil {
@@ -92,7 +96,7 @@ func (h *Handler) GetSpaceDetail(ctx fiber.Ctx) error {
 // @Success 200 {object} entity.UploadSpaceDocumentResponse
 // @Failure 400 {object} response.ErrorResponse
 // @Failure 500 {object} response.ErrorResponse
-// @Router /spaces/{id}/documents [post]
+// @Router /api/space/{id}/documents [post]
 func (h *Handler) UploadSpaceDocument(ctx fiber.Ctx) error {
 	spaceID, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
 	if err != nil {
@@ -121,4 +125,119 @@ func (h *Handler) UploadSpaceDocument(ctx fiber.Ctx) error {
 	}
 
 	return response.New(http.StatusOK, "Successfully uploaded documents", res).Render(ctx)
+}
+
+// DeleteSpace godoc
+// @Summary Delete a space
+// @Description Delete a specific space and all its documents by ID
+// @Tags Space
+// @Accept json
+// @Produce json
+// @Param id path int64 true "Space ID"
+// @Success 200 {object} entity.DeleteSpaceResponse
+// @Failure 400 {object} response.ErrorResponse
+// @Failure 500 {object} response.ErrorResponse
+// @Router /api/space/{id} [delete]
+func (h *Handler) DeleteSpace(ctx fiber.Ctx) error {
+	spaceID, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		return response.New(http.StatusBadRequest, "Invalid space ID", nil).Render(ctx)
+	}
+
+	req := entity.DeleteSpaceRequest{
+		ID: spaceID,
+	}
+
+	res, errs := h.spaceUsecase.DeleteSpace(ctx.Context(), req)
+	if errs != nil {
+		return response.New(errs.GetHttpCode(), errs.GetMessage(), nil).Render(ctx)
+	}
+
+	return response.New(http.StatusOK, "Successfully deleted space", res).Render(ctx)
+}
+
+// DeleteSpaceDocument godoc
+// @Summary Delete a space document
+// @Description Delete a specific document from a space
+// @Tags Space
+// @Accept json
+// @Produce json
+// @Param id path int64 true "Space ID"
+// @Param documentId path int64 true "Document ID"
+// @Success 200 {object} entity.DeleteSpaceDocumentResponse
+// @Failure 400 {object} response.ErrorResponse
+// @Failure 500 {object} response.ErrorResponse
+// @Router /api/space/{id}/documents/{documentId} [delete]
+func (h *Handler) DeleteSpaceDocument(ctx fiber.Ctx) error {
+	spaceID, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		return response.New(http.StatusBadRequest, "Invalid space ID", nil).Render(ctx)
+	}
+
+	documentID, err := strconv.ParseInt(ctx.Params("documentId"), 10, 64)
+	if err != nil {
+		return response.New(http.StatusBadRequest, "Invalid document ID", nil).Render(ctx)
+	}
+
+	req := entity.DeleteSpaceDocumentRequest{
+		SpaceID:    spaceID,
+		DocumentID: documentID,
+	}
+
+	res, errs := h.spaceUsecase.DeleteSpaceDocument(ctx.Context(), req)
+	if errs != nil {
+		return response.New(errs.GetHttpCode(), errs.GetMessage(), nil).Render(ctx)
+	}
+
+	return response.New(http.StatusOK, "Successfully deleted document", res).Render(ctx)
+}
+
+// GetDocumentStatusStream godoc
+// @Summary Stream document ingestion status updates (SSE)
+// @Description Stream real-time document ingestion status updates for a space via SSE
+// @Tags Space
+// @Produce text/event-stream
+// @Param id path int64 true "Space ID"
+// @Success 200 {string} string "SSE event stream"
+// @Failure 400 {object} response.ErrorResponse
+// @Failure 500 {object} response.ErrorResponse
+// @Router /api/space/{id}/documents/status [get]
+func (h *Handler) GetDocumentStatusStream(ctx fiber.Ctx) error {
+	spaceID, err := strconv.ParseInt(ctx.Params("id"), 10, 64)
+	if err != nil {
+		return response.New(http.StatusBadRequest, "Invalid space ID", nil).Render(ctx)
+	}
+
+	req := entity.GetDocumentStatusStreamRequest{
+		SpaceID: spaceID,
+	}
+
+	streamCtx, cancel := context.WithCancel(context.Background())
+
+	eventCh, errs := h.spaceUsecase.GetDocumentStatusStream(streamCtx, req)
+	if errs != nil {
+		cancel()
+		return response.New(errs.GetHttpCode(), errs.GetMessage(), nil).Render(ctx)
+	}
+
+	ctx.Set("Content-Type", "text/event-stream")
+	ctx.Set("Cache-Control", "no-cache")
+	ctx.Set("Connection", "keep-alive")
+
+	return ctx.SendStreamWriter(func(w *bufio.Writer) {
+		defer cancel()
+		defer func() {
+			if r := recover(); r != nil {
+				_ = r
+			}
+		}()
+
+		for event := range eventCh {
+			data, _ := json.Marshal(event.Data)
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event.Type, data)
+			if err := w.Flush(); err != nil {
+				return
+			}
+		}
+	})
 }

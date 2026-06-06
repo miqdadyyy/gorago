@@ -1,33 +1,38 @@
 import type { Space, Conversation } from '../types/index.js';
+import { INGESTION_STATUS } from '../types/index.js';
 
 export const mockSpaces: Space[] = [
   {
-    id: 'space-1',
+    id: 1,
     name: 'Finance',
     description: 'Financial reports and analysis documents',
+    totalDocuments: 3,
     documents: [
-      { id: 'doc-1', name: 'Q4 Earnings Report.pdf', url: '/sample.pdf', pageCount: 12, ingestionStatus: 'success' },
-      { id: 'doc-2', name: 'Annual Budget 2025.pdf', url: '/sample.pdf', pageCount: 8, ingestionStatus: 'success' },
-      { id: 'doc-3', name: 'Investment Strategy.pdf', url: '/sample.pdf', pageCount: 15, ingestionStatus: 'in_progress' },
+      { id: 1, name: 'Q4 Earnings Report.pdf', fileSize: 1024000, totalPages: 12, ingestionStatus: INGESTION_STATUS.FINISH_PAGE_INGESTION, createdAt: null, updatedAt: null },
+      { id: 2, name: 'Annual Budget 2025.pdf', fileSize: 820000, totalPages: 8, ingestionStatus: INGESTION_STATUS.FINISH_PAGE_INGESTION, createdAt: null, updatedAt: null },
+      { id: 3, name: 'Investment Strategy.pdf', fileSize: 1500000, totalPages: 15, ingestionStatus: INGESTION_STATUS.EXTRACTING_PAGE, createdAt: null, updatedAt: null },
     ],
     createdAt: new Date('2025-11-01'),
+    updatedAt: null,
   },
   {
-    id: 'space-2',
+    id: 2,
     name: 'Mathematics',
     description: 'Mathematics textbooks and reference material',
+    totalDocuments: 2,
     documents: [
-      { id: 'doc-4', name: 'Linear Algebra Fundamentals.pdf', url: '/sample.pdf', pageCount: 24, ingestionStatus: 'success' },
-      { id: 'doc-5', name: 'Calculus Reference.pdf', url: '/sample.pdf', pageCount: 18, ingestionStatus: 'failed' },
+      { id: 4, name: 'Linear Algebra Fundamentals.pdf', fileSize: 2400000, totalPages: 24, ingestionStatus: INGESTION_STATUS.FINISH_PAGE_INGESTION, createdAt: null, updatedAt: null },
+      { id: 5, name: 'Calculus Reference.pdf', fileSize: 1800000, totalPages: 18, ingestionStatus: INGESTION_STATUS.UPLOADED, createdAt: null, updatedAt: null },
     ],
     createdAt: new Date('2025-12-15'),
+    updatedAt: null,
   },
 ];
 
 export const mockConversations: Conversation[] = [
   {
     id: 'conv-1',
-    spaceId: 'space-1',
+    spaceId: '1',
     title: 'Q4 earnings summary',
     messages: [
       {
@@ -43,14 +48,14 @@ export const mockConversations: Conversation[] = [
           'Based on the Q4 Earnings Report, revenue increased by 15% year-over-year to $4.2 billion. Operating margins improved to 22%, driven by cost optimization initiatives. The company also reported strong free cash flow of $890 million.',
         sources: [
           {
-            documentId: 'doc-1',
+            documentId: '1',
             documentName: 'Q4 Earnings Report.pdf',
             page: 3,
             verbatimText:
               'Total revenue for Q4 reached $4.2 billion, representing a 15% increase compared to the same quarter last year.',
           },
           {
-            documentId: 'doc-1',
+            documentId: '1',
             documentName: 'Q4 Earnings Report.pdf',
             page: 7,
             verbatimText:
@@ -72,7 +77,7 @@ export const mockConversations: Conversation[] = [
           'The investment strategy document outlines a cautious but optimistic approach for 2026. Key priorities include expanding into emerging markets and increasing R&D spending by 10%.',
         sources: [
           {
-            documentId: 'doc-3',
+            documentId: '3',
             documentName: 'Investment Strategy.pdf',
             page: 5,
             verbatimText:
@@ -86,7 +91,7 @@ export const mockConversations: Conversation[] = [
   },
   {
     id: 'conv-2',
-    spaceId: 'space-1',
+    spaceId: '1',
     title: 'Budget allocation questions',
     messages: [
       {
@@ -102,7 +107,7 @@ export const mockConversations: Conversation[] = [
           'The 2025 annual budget allocates 35% to Engineering, 25% to Sales & Marketing, 20% to Operations, 12% to R&D, and 8% to General & Administrative expenses.',
         sources: [
           {
-            documentId: 'doc-2',
+            documentId: '2',
             documentName: 'Annual Budget 2025.pdf',
             page: 2,
             verbatimText:
@@ -122,7 +127,7 @@ export const mockConversations: Conversation[] = [
   },
   {
     id: 'conv-3',
-    spaceId: 'space-2',
+    spaceId: '2',
     title: 'Eigenvalue decomposition help',
     messages: [
       {
@@ -138,7 +143,7 @@ export const mockConversations: Conversation[] = [
           'Eigenvalue decomposition factors a matrix A into the form A = PDP⁻¹, where P is a matrix of eigenvectors and D is a diagonal matrix of eigenvalues. This is useful for understanding linear transformations and solving systems of differential equations.',
         sources: [
           {
-            documentId: 'doc-4',
+            documentId: '4',
             documentName: 'Linear Algebra Fundamentals.pdf',
             page: 14,
             verbatimText:

@@ -12,6 +12,7 @@ import (
 	"github.com/miqdadyyy/gorago/internal/pkg/encryption"
 	"github.com/miqdadyyy/gorago/internal/pkg/llm"
 	"github.com/miqdadyyy/gorago/internal/pkg/llm/ollama"
+	conversationrpm "github.com/miqdadyyy/gorago/internal/repository/conversation/models"
 	spacerpm "github.com/miqdadyyy/gorago/internal/repository/space/models"
 	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
@@ -44,8 +45,17 @@ func ProvideDatabase(cfg config.Config) *gorm.DB {
 	if err != nil {
 		panic("failed to connect to database")
 	}
+	//_ = db.Migrator().DropTable(
+	//	&spacerpm.Space{},
+	//	&spacerpm.SpaceDocument{},
+	//	&spacerpm.SpaceDocumentIngestion{},
+	//	&spacerpm.SpaceDocumentChunk{},
+	//)
 
 	_ = db.AutoMigrate(
+		&conversationrpm.Conversation{},
+		&conversationrpm.ConversationMessage{},
+		&conversationrpm.ConversationMessageContext{},
 		&spacerpm.Space{},
 		&spacerpm.SpaceDocument{},
 		&spacerpm.SpaceDocumentIngestion{},
@@ -130,7 +140,7 @@ func ProvideEmbedder(cfg config.Config) embedder.IEmbedder {
 }
 
 func ProvideLLM(cfg config.Config) llm.ILLM {
-	return ollama.NewOllamaLLM(cfg.LLM.Ollama.BaseURL)
+	return ollama.NewOllamaLLM(cfg.LLM.Ollama)
 }
 
 func ProvideEncryptionProvider(cfg config.Config) encryption.IEncryptionProvider {

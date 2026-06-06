@@ -9,7 +9,7 @@
   }: {
     space: Space;
     onclick: () => void;
-    ondelete: (id: string) => void;
+    ondelete: (id: number) => void;
     onviewdocs: (space: Space) => void;
   } = $props();
 
@@ -25,7 +25,7 @@
     onviewdocs(space);
   }
 
-  let documentCount = $derived(space.documents.length);
+  let documentCount = $derived(space.totalDocuments);
   let documentLabel = $derived(documentCount === 1 ? '1 document' : `${documentCount} documents`);
 </script>
 

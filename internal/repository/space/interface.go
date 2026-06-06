@@ -11,6 +11,7 @@ type ISpaceRepository interface {
 	CreateSpace(ctx context.Context, space *spacerpm.Space, tx ...*gorm.DB) (err error)
 	UpdateSpace(ctx context.Context, space *spacerpm.Space, tx ...*gorm.DB) (err error)
 	GetSpaceByID(ctx context.Context, id int64) (space *spacerpm.Space, err error)
+	DeleteSpace(ctx context.Context, id int64, tx ...*gorm.DB) (err error)
 }
 
 type ISpaceDocumentRepository interface {
@@ -30,6 +31,16 @@ type ISpaceDocumentRepository interface {
 	UpdateSpaceDocument(
 		ctx context.Context,
 		spaceDocument *spacerpm.SpaceDocument,
+		tx ...*gorm.DB,
+	) (err error)
+	DeleteSpaceDocument(
+		ctx context.Context,
+		id int64,
+		tx ...*gorm.DB,
+	) (err error)
+	DeleteSpaceDocumentsBySpaceID(
+		ctx context.Context,
+		spaceID int64,
 		tx ...*gorm.DB,
 	) (err error)
 }
@@ -68,6 +79,10 @@ type ISpaceDocumentChunkRepository interface {
 		ctx context.Context,
 		payload spacerpm.GetSpaceDocumentChunkPayload,
 	) (total int64, err error)
+	GetSpaceDocumentChunkByVector(
+		ctx context.Context,
+		payload spacerpm.GetSpaceDocumentByVectorPayload,
+	) (spaceDocumentChunks []*spacerpm.SpaceDocumentChunk, err error)
 	GetSpaceDocumentChunkByID(
 		ctx context.Context,
 		id int64,

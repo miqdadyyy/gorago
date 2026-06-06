@@ -20,4 +20,16 @@ type ISpaceUsecase interface {
 		ctx context.Context,
 		request entity.UploadSpaceDocumentRequest,
 	) (response entity.UploadSpaceDocumentResponse, errs errors.IError)
+	DeleteSpace(
+		ctx context.Context,
+		request entity.DeleteSpaceRequest,
+	) (response entity.DeleteSpaceResponse, errs errors.IError)
+	DeleteSpaceDocument(
+		ctx context.Context,
+		request entity.DeleteSpaceDocumentRequest,
+	) (response entity.DeleteSpaceDocumentResponse, errs errors.IError)
+	GetDocumentStatusStream(
+		ctx context.Context,
+		request entity.GetDocumentStatusStreamRequest,
+	) (<-chan entity.SSEEvent, errors.IError)
 }

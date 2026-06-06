@@ -17,7 +17,157 @@
     },
     "basePath": "/",
     "paths": {
-        "/spaces": {
+        "/api/conversation/{id}": {
+            "get": {
+                "description": "Get details of a specific conversation by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Conversation"
+                ],
+                "summary": "Get conversation detail",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Conversation ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_entity.GetConversationDetailResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/conversation/{id}/message": {
+            "post": {
+                "description": "Send a message and receive streaming SSE response with status updates and tokens",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "text/event-stream"
+                ],
+                "tags": [
+                    "Conversation"
+                ],
+                "summary": "Send a message to a conversation (SSE streaming)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Conversation ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Send message request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_entity.SendMessageRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "SSE event stream",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/conversation/{id}/message/sync": {
+            "post": {
+                "description": "Send a message and receive a complete response. Designed for external API consumers.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Conversation"
+                ],
+                "summary": "Send a message to a conversation (synchronous)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Conversation ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Send message request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_entity.SendMessageRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_entity.SendMessageSyncResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/space": {
             "get": {
                 "description": "Get all available spaces",
                 "consumes": [
@@ -90,7 +240,7 @@
                 }
             }
         },
-        "/spaces/{id}": {
+        "/api/space/{id}": {
             "get": {
                 "description": "Get details of a specific space by ID",
                 "consumes": [
@@ -132,9 +282,137 @@
                         }
                     }
                 }
+            },
+            "delete": {
+                "description": "Delete a specific space and all its documents by ID",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Space"
+                ],
+                "summary": "Delete a space",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Space ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_entity.DeleteSpaceResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
             }
         },
-        "/spaces/{id}/documents": {
+        "/api/space/{id}/conversation": {
+            "get": {
+                "description": "Get all conversations in a space",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Conversation"
+                ],
+                "summary": "Get conversation list",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Space ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_entity.GetConversationListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "description": "Create a new conversation in a space",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Conversation"
+                ],
+                "summary": "Create a new conversation",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Space ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_entity.CreateNewConversationResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/space/{id}/documents": {
             "post": {
                 "description": "Upload one or more documents to a specific space",
                 "consumes": [
@@ -184,9 +462,109 @@
                     }
                 }
             }
+        },
+        "/api/space/{id}/documents/status": {
+            "get": {
+                "description": "Stream real-time document ingestion status updates for a space via SSE",
+                "produces": [
+                    "text/event-stream"
+                ],
+                "tags": [
+                    "Space"
+                ],
+                "summary": "Stream document ingestion status updates (SSE)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Space ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "SSE event stream",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/space/{id}/documents/{documentId}": {
+            "delete": {
+                "description": "Delete a specific document from a space",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Space"
+                ],
+                "summary": "Delete a space document",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Space ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Document ID",
+                        "name": "documentId",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_entity.DeleteSpaceDocumentResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
         }
     },
     "definitions": {
+        "github_com_miqdadyyy_gorago_internal_entity.CreateNewConversationResponse": {
+            "type": "object",
+            "properties": {
+                "conversation_id": {
+                    "type": "integer"
+                }
+            }
+        },
         "github_com_miqdadyyy_gorago_internal_entity.CreateNewSpaceRequest": {
             "type": "object",
             "properties": {
@@ -200,6 +578,60 @@
         },
         "github_com_miqdadyyy_gorago_internal_entity.CreateNewSpaceResponse": {
             "type": "object"
+        },
+        "github_com_miqdadyyy_gorago_internal_entity.DeleteSpaceDocumentResponse": {
+            "type": "object"
+        },
+        "github_com_miqdadyyy_gorago_internal_entity.DeleteSpaceResponse": {
+            "type": "object"
+        },
+        "github_com_miqdadyyy_gorago_internal_entity.GetConversationDetailResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "messages": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_usecase_conversation_models.ConversationMessageItem"
+                    }
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_miqdadyyy_gorago_internal_entity.GetConversationListItem": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_miqdadyyy_gorago_internal_entity.GetConversationListResponse": {
+            "type": "object",
+            "properties": {
+                "conversations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_entity.GetConversationListItem"
+                    }
+                }
+            }
         },
         "github_com_miqdadyyy_gorago_internal_entity.GetSpaceDetailResponse": {
             "type": "object",
@@ -241,6 +673,25 @@
                 }
             }
         },
+        "github_com_miqdadyyy_gorago_internal_entity.SendMessageRequest": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "conversation_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "github_com_miqdadyyy_gorago_internal_entity.SendMessageSyncResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "$ref": "#/definitions/github_com_miqdadyyy_gorago_internal_usecase_conversation_models.ConversationMessageItem"
+                }
+            }
+        },
         "github_com_miqdadyyy_gorago_internal_entity.UploadSpaceDocumentResponse": {
             "type": "object"
         },
@@ -256,6 +707,24 @@
                     "additionalProperties": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "github_com_miqdadyyy_gorago_internal_usecase_conversation_models.ConversationMessageItem": {
+            "type": "object",
+            "properties": {
+                "content": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "metadata": {},
+                "role": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
                 }
             }
         },
@@ -299,6 +768,9 @@
                 },
                 "name": {
                     "type": "string"
+                },
+                "total_document": {
+                    "type": "integer"
                 },
                 "updated_at": {
                     "type": "string"

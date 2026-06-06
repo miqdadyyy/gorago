@@ -2,6 +2,7 @@ vendor/
 .idea/
 out/
 tmp/
+storage/
 cmd/http/app
 
 coverage.out

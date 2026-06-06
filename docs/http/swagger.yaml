@@ -1,5 +1,10 @@
 basePath: /
 definitions:
+  github_com_miqdadyyy_gorago_internal_entity.CreateNewConversationResponse:
+    properties:
+      conversation_id:
+        type: integer
+    type: object
   github_com_miqdadyyy_gorago_internal_entity.CreateNewSpaceRequest:
     properties:
       description:
@@ -8,6 +13,41 @@ definitions:
         type: string
     type: object
   github_com_miqdadyyy_gorago_internal_entity.CreateNewSpaceResponse:
+    type: object
+  github_com_miqdadyyy_gorago_internal_entity.DeleteSpaceDocumentResponse:
+    type: object
+  github_com_miqdadyyy_gorago_internal_entity.DeleteSpaceResponse:
+    type: object
+  github_com_miqdadyyy_gorago_internal_entity.GetConversationDetailResponse:
+    properties:
+      created_at:
+        type: string
+      messages:
+        items:
+          $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_usecase_conversation_models.ConversationMessageItem'
+        type: array
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  github_com_miqdadyyy_gorago_internal_entity.GetConversationListItem:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  github_com_miqdadyyy_gorago_internal_entity.GetConversationListResponse:
+    properties:
+      conversations:
+        items:
+          $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.GetConversationListItem'
+        type: array
     type: object
   github_com_miqdadyyy_gorago_internal_entity.GetSpaceDetailResponse:
     properties:
@@ -35,6 +75,18 @@ definitions:
           $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_usecase_space_models.SpaceListItem'
         type: array
     type: object
+  github_com_miqdadyyy_gorago_internal_entity.SendMessageRequest:
+    properties:
+      content:
+        type: string
+      conversation_id:
+        type: integer
+    type: object
+  github_com_miqdadyyy_gorago_internal_entity.SendMessageSyncResponse:
+    properties:
+      message:
+        $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_usecase_conversation_models.ConversationMessageItem'
+    type: object
   github_com_miqdadyyy_gorago_internal_entity.UploadSpaceDocumentResponse:
     type: object
   github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse:
@@ -46,6 +98,18 @@ definitions:
         additionalProperties:
           type: string
         type: object
+    type: object
+  github_com_miqdadyyy_gorago_internal_usecase_conversation_models.ConversationMessageItem:
+    properties:
+      content:
+        type: string
+      created_at:
+        type: string
+      metadata: {}
+      role:
+        type: string
+      updated_at:
+        type: string
     type: object
   github_com_miqdadyyy_gorago_internal_usecase_space_models.SpaceDetailDocumentList:
     properties:
@@ -74,6 +138,8 @@ definitions:
         type: integer
       name:
         type: string
+      total_document:
+        type: integer
       updated_at:
         type: string
     type: object
@@ -90,7 +156,108 @@ info:
   title: Monogo API
   version: "1.0"
 paths:
-  /spaces:
+  /api/conversation/{id}:
+    get:
+      consumes:
+      - application/json
+      description: Get details of a specific conversation by ID
+      parameters:
+      - description: Conversation ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.GetConversationDetailResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Get conversation detail
+      tags:
+      - Conversation
+  /api/conversation/{id}/message:
+    post:
+      consumes:
+      - application/json
+      description: Send a message and receive streaming SSE response with status updates
+        and tokens
+      parameters:
+      - description: Conversation ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Send message request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.SendMessageRequest'
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE event stream
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Send a message to a conversation (SSE streaming)
+      tags:
+      - Conversation
+  /api/conversation/{id}/message/sync:
+    post:
+      consumes:
+      - application/json
+      description: Send a message and receive a complete response. Designed for external
+        API consumers.
+      parameters:
+      - description: Conversation ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Send message request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.SendMessageRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.SendMessageSyncResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Send a message to a conversation (synchronous)
+      tags:
+      - Conversation
+  /api/space:
     get:
       consumes:
       - application/json
@@ -138,7 +305,35 @@ paths:
       summary: Create a new space
       tags:
       - Space
-  /spaces/{id}:
+  /api/space/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a specific space and all its documents by ID
+      parameters:
+      - description: Space ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.DeleteSpaceResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Delete a space
+      tags:
+      - Space
     get:
       consumes:
       - application/json
@@ -167,7 +362,64 @@ paths:
       summary: Get space detail
       tags:
       - Space
-  /spaces/{id}/documents:
+  /api/space/{id}/conversation:
+    get:
+      consumes:
+      - application/json
+      description: Get all conversations in a space
+      parameters:
+      - description: Space ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.GetConversationListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Get conversation list
+      tags:
+      - Conversation
+    post:
+      consumes:
+      - application/json
+      description: Create a new conversation in a space
+      parameters:
+      - description: Space ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.CreateNewConversationResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Create a new conversation
+      tags:
+      - Conversation
+  /api/space/{id}/documents:
     post:
       consumes:
       - multipart/form-data
@@ -199,6 +451,68 @@ paths:
           schema:
             $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
       summary: Upload documents to a space
+      tags:
+      - Space
+  /api/space/{id}/documents/{documentId}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a specific document from a space
+      parameters:
+      - description: Space ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Document ID
+        in: path
+        name: documentId
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_entity.DeleteSpaceDocumentResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Delete a space document
+      tags:
+      - Space
+  /api/space/{id}/documents/status:
+    get:
+      description: Stream real-time document ingestion status updates for a space
+        via SSE
+      parameters:
+      - description: Space ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE event stream
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_miqdadyyy_gorago_internal_pkg_response.ErrorResponse'
+      summary: Stream document ingestion status updates (SSE)
       tags:
       - Space
 swagger: "2.0"

@@ -8,6 +8,7 @@ type (
 		Temperature float32
 		MaxTokens   int
 		Model       string
+		Stream      bool
 	}
 
 	GenerateResponse struct {
@@ -18,3 +19,11 @@ type (
 	}
 )
 
+type GenerateStreamChunk struct {
+	Content      string
+	Done         bool
+	InputTokens  int
+	OutputTokens int
+	Duration     time.Duration
+	Err          error
+}

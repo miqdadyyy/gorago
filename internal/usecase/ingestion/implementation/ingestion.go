@@ -18,8 +18,11 @@ import (
 	spacerp "github.com/miqdadyyy/gorago/internal/repository/space"
 	spacerpm "github.com/miqdadyyy/gorago/internal/repository/space/models"
 	ingestionuc "github.com/miqdadyyy/gorago/internal/usecase/ingestion"
+	"github.com/pgvector/pgvector-go"
 	"gorm.io/gorm"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -56,7 +59,9 @@ func (u *IngestionUsecase) ProcessDocumentIngestion(
 		return response, errors.New(fiber.StatusInternalServerError, err)
 	}
 
+	now := time.Now()
 	spaceDocument.IngestionStatus = constant.IngestionStatusExtractingPage
+	spaceDocument.IngestionStartAt = &now
 	if err = u.spaceDocumentRepository.UpdateSpaceDocument(ctx, spaceDocument); err != nil {
 		logger.Errorf("failed to update space document: %v", err)
 		return response, errors.New(fiber.StatusInternalServerError, err)
@@ -75,6 +80,7 @@ func (u *IngestionUsecase) ProcessDocumentIngestion(
 	}
 
 	spaceDocument.IngestionStatus = constant.IngestionStatusFinishExtractingPage
+	spaceDocument.TotalPages = len(extractedPagePaths)
 	if err = u.spaceDocumentRepository.UpdateSpaceDocument(ctx, spaceDocument); err != nil {
 		logger.Errorf("failed to update space document: %v", err)
 		return response, errors.New(fiber.StatusInternalServerError, err)
@@ -82,9 +88,10 @@ func (u *IngestionUsecase) ProcessDocumentIngestion(
 
 	for _, pagePath := range extractedPagePaths {
 		logger.Infof("publishing message to pubsub for page: %s", pagePath.Name())
-		if err = u.pubsubClient.Publish(ctx, constant.PubSubTopicSpaceDocumentIngestion, entity.ProcessDocumentPageIngestionRequest{
+		if err = u.pubsubClient.Publish(ctx, constant.PubSubTopicSpaceDocumentPageIngestion, entity.ProcessDocumentPageIngestionRequest{
 			SpaceDocumentID:   spaceDocument.ID,
-			ExtractedPagePath: fmt.Sprintf("%s/%s", extractedPageDir, pagePath.Name()),
+			PageNumber:        u.getPageNumberByFilePath(ctx, pagePath.Name()),
+			ExtractedPagePath: fmt.Sprintf("%s%s", extractedPageDir, pagePath.Name()),
 		}); err != nil {
 			logger.Errorf("failed to publish message to pubsub: %v", err)
 			return response, errors.New(fiber.StatusInternalServerError, err)
@@ -139,7 +146,7 @@ func (u *IngestionUsecase) ProcessDocumentPageIngestion(
 		return response, errors.New(fiber.StatusInternalServerError, err)
 	}
 
-	chunks, err := u.chunker.ChunkPage(1, string(pageText))
+	chunks, err := u.chunker.ChunkPage(request.PageNumber, string(pageText))
 	if err != nil {
 		logger.Errorf("failed to chunk page: %v", err)
 		return response, errors.New(fiber.StatusInternalServerError, err)
@@ -147,10 +154,13 @@ func (u *IngestionUsecase) ProcessDocumentPageIngestion(
 
 	dbTransaction := u.db.Begin()
 
-	now = time.Now()
 	spaceDocumentIngestion.IngestionStatus = constant.IngestionStatusProcessPageEmbedding
 	spaceDocumentIngestion.ChunkCount = len(chunks)
-	spaceDocumentIngestion.FinishedAt = &now
+
+	if len(chunks) == 0 {
+		spaceDocumentIngestion.IngestionStatus = constant.IngestionStatusFinishPageIngestion
+		spaceDocumentIngestion.FinishedAt = &now
+	}
 
 	if err = u.spaceDocumentIngestionRepository.UpdateSpaceDocumentIngestion(ctx, &spaceDocumentIngestion, dbTransaction); err != nil {
 		logger.Errorf("failed to update space document ingestion: %v", err)
@@ -165,6 +175,7 @@ func (u *IngestionUsecase) ProcessDocumentPageIngestion(
 			ChunkIndex:               chunk.Index,
 			PageNumber:               chunk.PageNumber,
 			Content:                  chunk.Content,
+			Embedding:                nil,
 			TokenCount:               chunk.TokenCount,
 			IngestionStatus:          constant.IngestionStatusProcessPageEmbedding,
 		}
@@ -215,7 +226,8 @@ func (u *IngestionUsecase) GenerateChunkEmbeddings(
 		return response, errors.New(fiber.StatusInternalServerError, err)
 	}
 
-	spaceDocumentChunk.Embedding = embeddings
+	vector := pgvector.NewVector(embeddings)
+	spaceDocumentChunk.Embedding = &vector
 	spaceDocumentChunk.IngestionStatus = constant.IngestionStatusFinishPageIngestion
 	if err = u.spaceDocumentChunkRepository.UpdateSpaceDocumentChunk(ctx, spaceDocumentChunk); err != nil {
 		logger.Errorf("failed to update space document chunk: %v", err)
@@ -257,7 +269,9 @@ func (u *IngestionUsecase) checkAndUpdateStatusIngestion(
 
 	if spaceDocumentIngestion.IngestionStatus != constant.IngestionStatusFinishPageIngestion &&
 		spaceDocumentIngestion.ChunkCount == int(totalFinishedPageIngestion) {
+		now := time.Now()
 		spaceDocumentIngestion.IngestionStatus = constant.IngestionStatusFinishPageIngestion
+		spaceDocumentIngestion.FinishedAt = &now
 		if err = u.spaceDocumentIngestionRepository.UpdateSpaceDocumentIngestion(ctx, spaceDocumentIngestion); err != nil {
 			logger.Errorf("failed to update space document ingestion: %v", err)
 			return err
@@ -287,7 +301,9 @@ func (u *IngestionUsecase) checkAndUpdateStatusIngestion(
 
 	if spaceDocument.IngestionStatus != constant.IngestionStatusFinishPageIngestion &&
 		spaceDocument.TotalPages == int(totalFinishedSpaceDocumentIngestion) {
+		now := time.Now()
 		spaceDocument.IngestionStatus = constant.IngestionStatusFinishPageIngestion
+		spaceDocument.IngestionFinishedAt = &now
 		if err = u.spaceDocumentRepository.UpdateSpaceDocument(ctx, spaceDocument); err != nil {
 			logger.Errorf("failed to update space document: %v", err)
 			return err
@@ -295,6 +311,13 @@ func (u *IngestionUsecase) checkAndUpdateStatusIngestion(
 	}
 
 	return nil
+}
+
+func (u *IngestionUsecase) getPageNumberByFilePath(ctx context.Context, path string) int {
+	numString := strings.Split(path, "page_")[1]
+	numString = strings.Split(numString, ".txt")[0]
+	num, _ := strconv.Atoi(numString)
+	return num
 }
 
 func NewIngestionUsecase(

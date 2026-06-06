@@ -42,7 +42,7 @@ func (r *SpaceDocumentIngestionRepository) GetSpaceDocumentIngestionCount(
 	ctx context.Context,
 	payload spacerpm.GetSpaceDocumentIngestionPayload,
 ) (total int64, err error) {
-	dbInstance := r.GetDatabaseInstance()
+	dbInstance := r.GetDatabaseInstance().Table("space_document_ingestions")
 
 	if payload.SpaceID.Valid {
 		dbInstance = dbInstance.Where("space_id = ?", payload.SpaceID.Int64)
@@ -73,8 +73,8 @@ func (r *SpaceDocumentIngestionRepository) GetSpaceDocumentIngestionByID(
 	}
 
 	if err = r.GetDatabaseInstance().
-		Table("space_document_ingestion").
-		First("&space_document_ingestion", "id = ?", id).Error; err != nil {
+		Table("space_document_ingestions").
+		First(&spaceDocumentIngestion, "id = ?", id).Error; err != nil {
 		return nil, err
 	}
 

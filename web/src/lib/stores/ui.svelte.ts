@@ -2,7 +2,7 @@ import type { Source } from '../types/index.js';
 
 let flyoutOpen = $state(false);
 let selectedSource = $state<Source | null>(null);
-let activeConversationId = $state<string | null>(null);
+let activeConversationId = $state<number | null>(null);
 
 export const ui = {
   get flyoutOpen() {
@@ -26,6 +26,6 @@ export function closeFlyout() {
   flyoutOpen = false;
 }
 
-export function setActiveConversation(id: string | null) {
+export function setActiveConversation(id: number | null) {
   activeConversationId = id;
 }

@@ -4,13 +4,23 @@
 
   let { source }: { source: Source } = $props();
 
+  let documentName = $derived.by(() => {
+    try {
+      const path = new URL(source.documentUrl).pathname;
+      const segments = path.split('/');
+      return decodeURIComponent(segments[segments.length - 1]);
+    } catch {
+      return source.documentUrl;
+    }
+  });
+
   function handleClick() {
     openFlyout(source);
   }
 </script>
 
 <button class="source-tag" onclick={handleClick}>
-  📄 {source.documentName} p.{source.page}
+  p.{source.pageNumber} — {documentName}
 </button>
 
 <style>

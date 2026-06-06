@@ -3,18 +3,19 @@
   import { conversations } from '../../stores/conversations.svelte';
   import { ui, setActiveConversation } from '../../stores/ui.svelte';
 
-  let { spaceId }: { spaceId: string } = $props();
+  let { spaceId }: { spaceId: number } = $props();
 
   let space = $derived(spaces.getSpace(spaceId));
   let spaceConversations = $derived(conversations.getConversationsForSpace(spaceId));
 
-  function handleNewChat() {
-    const conv = conversations.addConversation(spaceId);
-    setActiveConversation(conv.id);
+  async function handleNewChat() {
+    const conv = await conversations.createConversation(spaceId);
+    if (conv) setActiveConversation(conv.id);
   }
 
-  function handleSelectConversation(id: string) {
+  async function handleSelectConversation(id: number) {
     setActiveConversation(id);
+    await conversations.fetchConversationDetail(id);
   }
 </script>
 
